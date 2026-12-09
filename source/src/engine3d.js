@@ -16,12 +16,26 @@ const G3 = (()=>{
   const tmpV = () => new T.Vector3();
   const store = (()=>{ try{ return JSON.parse(localStorage.getItem("efp-3d")||"{}"); }catch(e){ return {}; } })();
   if (store.quality) quality = store.quality; if (store.muted) muted = true;
-  const persist = () => { try{ localStorage.setItem("efp-3d", JSON.stringify({quality, muted})); }catch(e){} };
+  let voice = !!store.voice, TTS = null;
+  const persist = () => { try{ localStorage.setItem("efp-3d", JSON.stringify({quality, muted, voice})); }catch(e){} };
 
   /* ---------- loading ---------- */
+  let ADD = null;                // addons: GLTFLoader, SkeletonUtils, post-processing
   function loadThree(onProgress){
-    if (window.THREE) { T = window.THREE; return Promise.resolve(); }
+    if (T) return Promise.resolve();
     if (loading) return loading;
+    // preferred path: ES modules through the page's import map (three + addons, same instance)
+    if (window.G3_ESM && HTMLScriptElement.supports && HTMLScriptElement.supports("importmap")){
+      loading = (async()=>{
+        onProgress && onProgress(.15);
+        const three = await import("three"); T = three; onProgress && onProgress(.45);
+        const [gl, su, ec, rp, ub, op] = await Promise.all(["loaders/GLTFLoader.js","utils/SkeletonUtils.js","postprocessing/EffectComposer.js","postprocessing/RenderPass.js","postprocessing/UnrealBloomPass.js","postprocessing/OutputPass.js"].map(f=>import("three/addons/"+f).catch(()=>null)));
+        ADD = {GLTFLoader:gl&&gl.GLTFLoader, SU:su, EffectComposer:ec&&ec.EffectComposer, RenderPass:rp&&rp.RenderPass, UnrealBloomPass:ub&&ub.UnrealBloomPass, OutputPass:op&&op.OutputPass};
+        onProgress && onProgress(.8);
+      })().catch(e=>{ loading = null; T = null; window.G3_ESM = false; return loadThree(onProgress); });
+      return loading;
+    }
+    if (window.THREE) { T = window.THREE; return Promise.resolve(); }
     loading = new Promise((res, rej)=>{
       const src = window.G3_LOCAL || CDN;
       // fetch with progress when allowed, otherwise a plain script tag
@@ -57,12 +71,14 @@ const G3 = (()=>{
           <div class="g3-tools">
             <button class="g3-btn g3-q" type="button" title="Graphics quality">HD</button>
             <button class="g3-btn g3-snd" type="button" aria-label="Sound on or off">🔊</button>
+            <button class="g3-btn g3-voice" type="button" aria-label="Spoken commentary" hidden>🎙</button>
             <button class="g3-btn g3-x" type="button" aria-label="Close">✕</button>
           </div>
         </div>
         <div class="g3-banner" aria-live="assertive"></div>
         <div class="g3-ring" hidden><i></i></div>
         <div class="g3-bar" hidden><span></span><em></em></div>
+        <div class="g3-comm" aria-live="polite"></div>
         <div class="g3-tip"></div>
         <div class="g3-power" hidden><span></span></div>
       </div>
@@ -76,6 +92,7 @@ const G3 = (()=>{
     ui.qbtn.onclick = () => { quality = quality==="high" ? "low" : "high"; persist(); applyQuality(); };
     ui.sbtn.onclick = () => { muted = !muted; persist(); ui.sbtn.textContent = muted ? "🔇" : "🔊"; if (audio) audio.master.gain.value = muted ? 0 : .9; };
     ui.sbtn.textContent = muted ? "🔇" : "🔊"; ui.qbtn.textContent = quality==="high" ? "HD" : "SD";
+    ui.comm = q(".g3-comm"); ui.vbtn = q(".g3-voice"); ui.vbtn.onclick = () => { voice = !voice; persist(); ui.vbtn.dataset.on = voice ? "1" : "0"; if (!voice && TTS) try{ TTS.stop(); }catch(e){} };
     // input
     const cv = ui.canvas;
     const pt = e => { const r = cv.getBoundingClientRect(); return {x:e.clientX - r.left, y:e.clientY - r.top, t:performance.now()}; };
@@ -83,7 +100,8 @@ const G3 = (()=>{
     cv.addEventListener("pointermove", e=>{ if (!swipe) return; const p = pt(e); swipe.pts.push(p); trail.push(p); if (trail.length>40) trail.shift(); game && game.onMove && game.onMove(swipe); });
     const up = e => { if (!swipe) return; const p = pt(e); swipe.pts.push(p); const s = swipe; swipe = null; game && game.onUp && game.onUp(analyseSwipe(s)); };
     cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", ()=>{ swipe = null; });
-    el.addEventListener("keydown", e=>{ if (e.key==="Escape") abort(); if ((e.key===" "||e.key==="Enter") && game && game.onKey) { e.preventDefault(); game.onKey(e.key); } });
+    el.addEventListener("keydown", e=>{ if (e.key==="Escape") return abort(); if (!ui.card.hidden) return; if (game && game.onKeyDown && /^(Arrow|\s$| |a|A|d|D|q|Q|e|E)/.test(e.key)){ e.preventDefault(); if (!e.repeat || e.key.startsWith("Arrow")) game.onKeyDown(e.key); ensureAudio(); } });
+    el.addEventListener("keyup", e=>{ if (game && game.onKeyUp){ e.preventDefault(); game.onKeyUp(e.key); } });
     window.addEventListener("resize", resize);
     return ui;
   }
@@ -219,6 +237,7 @@ const G3 = (()=>{
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
     scene = new T.Scene(); camera = new T.PerspectiveCamera(50, 1, .1, 900); clock = new T.Clock();
     buildWorld(); applyQuality(); resize(); built = true;
+    try{ if (ADD && ADD.EffectComposer && ADD.UnrealBloomPass){ const c = new ADD.EffectComposer(renderer); c.addPass(new ADD.RenderPass(scene, camera)); const b = new ADD.UnrealBloomPass(new T.Vector2(512, 512), .55, .45, .86); c.addPass(b); if (ADD.OutputPass) c.addPass(new ADD.OutputPass()); W.composer = c; W.bloom = b; resize(); } }catch(e){ W.composer = null; }
   }
   function applyQuality(){
     if (!renderer) return;
@@ -232,7 +251,7 @@ const G3 = (()=>{
   function resize(){
     if (!renderer || !ui || ui.el.hidden) return;
     const w = ui.el.clientWidth, h = ui.el.clientHeight;
-    renderer.setSize(w, h, false); camera.aspect = w/h; camera.fov = w/h < .8 ? 62 : 50; camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false); if (W.composer){ W.composer.setPixelRatio(renderer.getPixelRatio()); W.composer.setSize(w, h); } camera.aspect = w/h; camera.fov = w/h < .8 ? 62 : 50; camera.updateProjectionMatrix();
     ui.trail.width = w; ui.trail.height = h;
   }
 
@@ -398,7 +417,9 @@ const G3 = (()=>{
   /* ---------- people ---------- */
   const SKINS = ["#F1C9A5","#D9A37A","#B57D52","#8A5A3B","#5C3A24"];
   function mat(c, r=.62){ return new T.MeshStandardMaterial({color:new T.Color(c), roughness:r, metalness:0}); }
-  function human(o){
+  function human(o){ if (GLB) try{ return glbHuman(o); }catch(e){ console.warn(e); }
+    return humanPrim(o); }
+  function humanPrim(o){
     const shirt = mat(o.shirt), shorts = mat(o.shorts || "#ffffff"), socks = mat(o.socks || o.shirt), skin = mat(o.skin || pick3(SKINS), .5), boot = mat(o.boot || "#121212", .35), hair = mat(o.hair || "#17130f", .8);
     const glove = o.gk ? mat(o.glove || "#e9f542", .5) : skin;
     const root = new T.Group(), hips = new T.Group(); hips.position.y = .98; root.add(hips);
@@ -439,6 +460,7 @@ const G3 = (()=>{
   function clearPeople(){ while (W.people.children.length){ const c = W.people.children[0]; W.people.remove(c); c.traverse(o=>{ if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map && o.material.map.isCanvasTexture) o.material.map.dispose(); }); } }
   // procedural animation
   function animate(H, dt){
+    if (H.glb) return glbAnimate(H, dt);
     H.t += dt; const L = H.limbs.L, R = H.limbs.R; let s = H.state;
     const set = (g, x=0, y=0, z=0) => g.rotation.set(x, y, z);
     H.hips.position.y = .98; H.hips.rotation.set(0,0,0); H.chest.rotation.set(0,0,0); H.root.rotation.z = 0; H.root.rotation.x = 0;
@@ -624,7 +646,7 @@ const G3 = (()=>{
     (game && game.humans || []).forEach(h=>animate(h, sdt));
     updateCam(dt); drawTrail();
     if (audio && game) audio.crowd.gain.value += (((game.excite||.18)*.5 + .1) - audio.crowd.gain.value)*Math.min(1, dt*2);
-    renderer.render(scene, camera);
+    if (W.composer && quality==="high") W.composer.render(); else renderer.render(scene, camera);
   }
 
   /* ---------- open / close ---------- */
@@ -635,6 +657,8 @@ const G3 = (()=>{
       try{ await loadThree(p=>bar.style.width = (p*100).toFixed(0)+"%"); }catch(e){ u.load.querySelector(".g3-load-t").textContent = "The 3D engine couldn't load. Check your connection and try again."; await new Promise(r=>setTimeout(r, 2200)); close(); throw e; }
       bar.style.width = "100%"; }
     if (!built){ u.load.hidden = false; u.load.querySelector(".g3-load-t").textContent = "Building the stadium…"; await new Promise(r=>setTimeout(r, 30)); try{ init(); }catch(e){ u.load.querySelector(".g3-load-t").textContent = "3D isn't supported on this device."; await new Promise(r=>setTimeout(r, 2200)); close(); throw e; } }
+    if (!glbTried){ u.load.hidden = false; u.load.querySelector(".g3-load-t").textContent = "Warming up the players…"; await loadGLB(); }
+    if (TTS && ui.vbtn){ ui.vbtn.hidden = false; ui.vbtn.dataset.on = voice ? "1" : "0"; }
     u.load.hidden = true; resize();
     paintCrowd(theme.c1 || "#1D6537", theme.c2 || "#ffffff", theme.awayC1);
     if (!running){ running = true; clock.getDelta(); loop(); }
@@ -662,7 +686,7 @@ const G3 = (()=>{
     BF.inNet = null; BF.hitPost = false;
   }
   function makeMe(spec, x, z){
-    const th = spec.theme || {}, me = human({...kitFor(th), skin:spec.skin, hair:spec.hair, number:spec.number, name:spec.surname, gk:spec.gkMe});
+    const th = spec.theme || {}, me = human({...kitFor(th), skin:spec.skin, hair:spec.hair, number:spec.number, name:spec.surname, gk:spec.gkMe, boot:spec.boot, sleeves:spec.sleeves});
     me.root.position.set(x, 0, z); return me;
   }
   function makeKeeper(spec, defendingAway=true){ const k = human({...keeperKit(spec.theme||{}, defendingAway), skin:pick3(SKINS)}); k.root.position.set(0, 0, GZ + .4); k.face = 0; k.state = "ready"; return k; }
@@ -672,11 +696,11 @@ const G3 = (()=>{
     const reach = .95 + skill*.35, speed = 4.6 + skill*3.2, react = opts.guess ? 0 : (.34 - skill*.18) + (opts.screened ? .12 : 0);
     const kx = K.root.position.x, ky = 1.05, dx = target.x - kx, dy = Math.max(0, target.y - ky), d = Math.hypot(dx, dy*1.15);
     const avail = Math.max(0, flight - react), cover = reach + speed*avail;
-    let save = d <= cover && Math.abs(target.x) < GW + .3 && target.y < GH + .25;
+    const margin = cover - d; let save = Math.abs(target.x) < GW + .3 && target.y < GH + .25 && Math.random() < 1/(1 + Math.exp(-margin*2.6)) * (.78 + skill*.2);
     // a guessing penalty keeper commits early: right side or nothing
     if (opts.guess){ save = Math.sign(target.x || .001) === opts.guess.dir && Math.abs(target.x - opts.guess.x) < reach + 1.1 && target.y < 2.2 + skill*.15 ? Math.random() < .72 + skill*.2 : Math.abs(target.x) < .8 && target.y < 1.7 && opts.guess.dir===0; }
     const corner = Math.abs(target.x) > GW - .55 && (target.y > GH - .5 || target.y < .45);
-    if (save && corner) save = Math.random() < .35 + skill*.25;
+    if (save && corner) save = Math.random() < .3 + skill*.25;
     return {save, react, reachX: kx + Math.sign(dx)*Math.min(Math.abs(dx), cover*.95), reachY: Math.min(GH, ky + Math.min(dy, cover*.7))};
   }
   function diveKeeper(K, tx, ty, react, flight){
@@ -717,20 +741,34 @@ const G3 = (()=>{
       if (spec.timer){ ui.bar.hidden = false; }
       const aimTarget = (sw) => {
         const bs = toScreen(W.ball.position), gs = toScreen(new T.Vector3(0, GH*.55, GZ));
-        const gain = clamp(Math.abs(gs.y - bs.y) / Math.max(60, ui.canvas.clientHeight*.26), 1, 6);
+        const gain = clamp(Math.abs(gs.y - bs.y) / Math.max(60, ui.canvas.clientHeight*.3), 1, 3.4);
         const ex = bs.x + (sw.b.x - sw.a.x)*gain, ey = bs.y + (sw.b.y - sw.a.y)*gain;
         const hit = screenRayToPlaneZ(ex, ey, GZ); return hit;
       };
       G.onMove = s => { if (!swipeOK || phase!=="aim") return; const a = analyseSwipe(s); if (a.len < 15) return; const t = aimTarget(a); if (!t) return; W.reticle.visible = true; W.reticle.position.set(clamp(t.x,-6,6), clamp(t.y, .1, 3.6), GZ + .05); };
+      // keyboard: arrows aim, A/D curl, hold Space for power
+      const kb = {x:0, y:1.1, curl:0, t0:0};
+      const kbShow = () => { W.reticle.visible = true; W.reticle.position.set(kb.x, kb.y, GZ + .05); tip(`Aim with the arrows${spec.cross?"":", A and D to curl"}${kb.curl?` (curl ${kb.curl>0?"right":"left"})`:""}, hold <b>Space</b> and release to shoot`); };
+      G.onKeyDown = key => { if (phase!=="aim") return;
+        if (key==="ArrowLeft") kb.x = Math.max(-GW-.4, kb.x - .3); if (key==="ArrowRight") kb.x = Math.min(GW+.4, kb.x + .3);
+        if (key==="ArrowUp") kb.y = Math.min(GH+.4, kb.y + .25); if (key==="ArrowDown") kb.y = Math.max(.15, kb.y - .25);
+        if (key==="a"||key==="A") kb.curl = Math.max(-2, kb.curl - 1); if (key==="d"||key==="D") kb.curl = Math.min(2, kb.curl + 1);
+        if (key===" " && !kb.t0){ kb.t0 = performance.now(); ui.power.hidden = false; }
+        kbShow(); };
+      G.onKeyUp = key => { if (key!==" " || !kb.t0 || phase!=="aim") return; const held = (performance.now() - kb.t0)/1000; kb.t0 = 0;
+        shoot(new T.Vector3(kb.x, kb.y, GZ), clamp(held/.9*1.15, .25, 1.5), kb.curl*.07); };
+      G.kbTick = () => { if (kb.t0){ const held = (performance.now() - kb.t0)/1000; ui.power.querySelector("span").style.width = Math.min(100, held/.9*1.15/1.4*100)+"%"; ui.power.dataset.hot = held/.9*1.15 > 1.1 ? "1" : "0"; } };
       G.onUp = sw => {
         W.reticle.visible = false;
         if (phase!=="aim" || sw.len < 18 || sw.dy > -8) return;
         let tgt = aimTarget(sw); if (!tgt) return;
+        shoot(tgt, clamp(sw.speed / 2.4, .2, 1.6), sw.bend);
+      };
+      function shoot(tgt, pw, bend){
+        W.reticle.visible = false;
         // timing for first-time strikes
         let timing = 1;
         if (incoming){ const k = crossT / incoming.t; timing = 1 - Math.min(1, Math.abs(k - .86)/.2); if (timing <= 0){ banner(k < .86 ? "Too early" : "Too late", "bad", 900); finishShot({miss:true, why: k<.86?"early":"late"}); phase = "done"; return; } }
-        // power from swipe speed
-        const pw = clamp(sw.speed / 2.4, .2, 1.6);
         const speed = (spec.header ? 13 : 15) + pw*17 + skill*3;
         // accuracy: skill, power extremes, pressure and timing
         const err = (.12 + (1-skill)*.55 + Math.max(0, pw-1.05)*1.2 + (spec.pressure||0)*.3 + (1-timing)*.9) * (spec.header ? 1.3 : 1);
@@ -738,12 +776,12 @@ const G3 = (()=>{
         tgt.y = Math.max(BALL_R, tgt.y); tgt.z = GZ;
         const from = W.ball.position.clone(), dist = from.distanceTo(tgt), flight = dist / speed;
         G.final = tgt.clone();
-        let curve = clamp(sw.bend * 26, -4.5, 4.5) * (spec.header ? .2 : 1) * (.5 + skill*.6);
+        let curve = clamp(bend * 26, -4.5, 4.5) * (spec.header ? .2 : 1) * (.5 + skill*.6);
         let arc = Math.max(0, (tgt.y - from.y) < 1.4 ? .25 + dist*.012 : .15) + (spec.chip ? 0 : 0);
         // chip: a slow, high swipe
         const chip = spec.chipAllowed && pw < .55 && tgt.y > 1.2; if (chip){ arc = 2.2 + dist*.05; }
         // keeper decision
-        const guess = spec.penalty ? {dir: Math.random() < .17 ? 0 : (Math.random()<.5?-1:1), x:0} : null; if (guess) guess.x = guess.dir*2.2;
+        const guess = spec.keeperGuess ? {dir:spec.keeperGuess.dir, x:spec.keeperGuess.dir*2.2, h:spec.keeperGuess.h} : spec.penalty ? {dir: Math.random() < .17 ? 0 : (Math.random()<.5?-1:1), x:0} : null; if (guess && !spec.keeperGuess) guess.x = guess.dir*2.2;
         const plan = keeperPlan(K, tgt, chip ? flight*1.6 : flight, kSkill * (chip ? .5 : 1) * (spec.oneVone ? .9 : 1), {guess, screened: !!spec.wall});
         if (spec.noKeeper) plan.save = false;
         // wall and defender blocks
@@ -753,7 +791,9 @@ const G3 = (()=>{
         // kick
         me.state = incoming ? (spec.header ? "header" : "volley") : "kick"; me.t = 0; me.foot = spec.foot || "R"; me.kickDur = .35;
         wall.forEach(h=>{ h.state = "jump"; h.t = 0; });
-        sfx("kick", .6 + pw*.4); phase = "flight"; tip(""); G.excite = .5;
+        phase = "flight"; tip(""); G.excite = .5; rec.length = 0; G.recording = true;
+        setTimeout(()=>{ if (!running || game!==G) return; sfx("kick", .6 + pw*.4); strike(); }, (incoming ? 40 : 190)/slow);
+        function strike(){
         const onTarget = Math.abs(tgt.x) < GW - .05 && tgt.y < GH - .05;
         if (!plan.save || blocked || !onTarget) { if (K.state==="ready") diveKeeper(K, guess ? guess.x : (onTarget ? plan.reachX : clamp(tgt.x, -GW, GW)*.6), onTarget ? plan.reachY*.7 : 1, plan.react, flight); }
         else diveKeeper(K, tgt.x, tgt.y, plan.react, flight);
@@ -765,9 +805,14 @@ const G3 = (()=>{
         ui.power.hidden = false; ui.power.querySelector("span").style.width = Math.min(100, pw/1.4*100)+"%"; ui.power.dataset.hot = pw > 1.1 ? "1" : "0";
         setTimeout(()=>ui.power.hidden = true, 900);
         camTo(new T.Vector3(from.x*.7 + 1, 3.1, from.z + 5.5), new T.Vector3(tgt.x*.5, 1.1, GZ), 1.4);
-      };
+        }
+      }
+      const rec = [];
       function finishShot(r){ if (result) return; result = r; endT = 0; }
       G.update = (dt, rdt) => {
+        if (G.kbTick) G.kbTick();
+        if (G.recording && rec.length < 400) rec.push({b:W.ball.position.clone(), h:humans.map(h=>[h.root.position.clone(), h.root.rotation.z, h.face])});
+        if (G.replay){ G.replay.t += rdt*.5; const i = Math.min(rec.length-1, Math.floor(G.replay.t*60)); const f = rec[i]; if (f){ W.ball.position.copy(f.b); humans.forEach((h,j)=>{ h.root.position.copy(f.h[j][0]); h.root.rotation.z = f.h[j][1]; h.face = f.h[j][2]; }); } if (i >= rec.length-1 && !G.replay.done){ G.replay.done = true; ui.el.classList.remove("g3-replay"); G.replay.cb(); } return; }
         if (spec.timer && phase==="aim"){ tLeft -= rdt; ui.bar.querySelector("span").style.width = Math.max(0, tLeft/spec.timer*100) + "%"; ui.bar.querySelector("em").textContent = spec.timerLabel || "Defender closing in";
           defs.forEach(h=>{ if (!h.chase) return; h.state = "run"; const to = W.ball.position; const d = new T.Vector3(to.x - h.root.position.x, 0, to.z - h.root.position.z); const L = d.length(); if (L > .8){ h.root.position.addScaledVector(d.normalize(), rdt*5.2); faceTo(h, to.x, to.z); } });
           if (tLeft <= 0){ phase = "done"; ui.bar.hidden = true; const h = defs[0]; if (h){ h.state = "slide"; h.t = 0; } banner("Tackled!", "bad"); BF.mode = "free"; BF.v.set(4, .5, 3); finishShot({tackled:true}); } }
@@ -784,23 +829,26 @@ const G3 = (()=>{
           const scored = BF.inNet && !result.saved && !result.blocked;
           if (!result.decided && (scored || endT > 1.9 || (BF.mode==="free" && W.ball.position.z < GZ - 1 && !BF.inNet) )){
             result.decided = true; const goal = !!(BF.inNet && !result.saved && !result.blocked);
-            if (goal){ result.goal = true; celebrateGoal(me, th); }
-            else if (!result.saved && !result.blocked && !result.tackled && !result.miss){ banner(BF.hitPost ? "Off the woodwork!" : "Wide!", "bad"); sfx("groan"); }
+            if (goal){ result.goal = true; G.recording = false; say(line("goal", spec)); 
+              if (!spec.quickGoal && rec.length > 20){ celebrateGoal(me, th, true); setTimeout(()=>{ if (game!==G) return; BF.mode = "held"; G.replay = {t:0, cb:()=>{ BF.mode = "free"; celebrateGoal(me, th); }}; ui.el.classList.add("g3-replay"); const f = G.final || new T.Vector3(0,1,GZ); camSnap(new T.Vector3(f.x > 0 ? -3.4 : 3.4, .9, GZ - 1.2), new T.Vector3(W.ball.position.x, 1, GZ + 6)); camTo(new T.Vector3(f.x > 0 ? -3.2 : 3.2, 1, GZ - 1.4), new T.Vector3(f.x*.5, 1, GZ + 2), 1.5); }, 1300); }
+              else celebrateGoal(me, th); }
+            else if (!result.saved && !result.blocked && !result.tackled && !result.miss){ banner(BF.hitPost ? "Off the woodwork!" : "Wide!", "bad"); sfx("groan"); say(line(BF.hitPost ? "post" : "wide", spec)); }
+            else if (result.saved) say(line("save", spec)); else if (result.blocked) say(line("blocked", spec));
             let hitTarget = null; if (ring && G.final){ const d = Math.hypot(G.final.x - ring.position.x, G.final.y - ring.position.y); hitTarget = d < .4 ? 3 : d < .8 ? 1 : 0; if (hitTarget) banner(hitTarget===3 ? "BULLSEYE +3" : "On target +1", "goal", 1400); }
-            setTimeout(()=>{ const q = result.goal ? 1 : result.saved ? .55 : result.blocked ? .35 : .2; resolve({success:!!result.goal, goal:!!result.goal, quality:q, saved:!!result.saved, post:BF.hitPost, hitTarget, missWhy:result.why}); }, result.goal ? (spec.quickGoal ? 1800 : 3200) : 1600);
+            setTimeout(()=>{ const q = result.goal ? 1 : result.saved ? .55 : result.blocked ? .35 : .2; resolve({success:!!result.goal, goal:!!result.goal, quality:q, saved:!!result.saved, post:BF.hitPost, hitTarget, missWhy:result.why}); }, result.goal ? (spec.quickGoal ? 1800 : rec.length > 20 ? 1300 + rec.length/30*1000 + 2600 : 3200) : 1600);
           }
         }
         if (BF.mode==="path" && !result){ const p = W.ball.position; if (p.z < GZ - .05 && !BF.crossed){ BF.crossed = true; } if (BF.inNet && !result) finishShot({}); }
         if (BF.mode==="free" && !result && phase==="flight"){ finishShot({}); }
       };
-      G.onKey = () => {};
       game = G;
     });
   }
-  function celebrateGoal(me, th){
-    slow = .45; setTimeout(()=>slow = 1, 900); shake = .25; flash(); sfx("roar"); sfx("whistle", .4);
+  function celebrateGoal(me, th, firstHalf){
+    if (firstHalf || !me.celebrated){ slow = .45; setTimeout(()=>slow = 1, 900); shake = .25; flash(); sfx("roar"); sfx("whistle", .4);
     banner(pick3(["GOAL!","WHAT A FINISH!","GOAL!!","SCORES!","TOP BINS!"]), "goal", 2600);
-    game.excite = 1; confetti(0, 3, GZ - 4, [th.c1||"#F5C542", th.c2||"#ffffff", "#F5C542"]);
+    game.excite = 1; confetti(0, 3, GZ - 4, [th.c1||"#F5C542", th.c2||"#ffffff", "#F5C542"]); me.celebrated = true; if (firstHalf) return; }
+    if (navigator.vibrate) try{ navigator.vibrate([60, 40, 120]); }catch(e){}
     setTimeout(()=>{ if (!me) return; me.state = "celebrate"; me.t = 0; me.celeb = (window.G3_CELEB || pick3(["arms","slide","fist"])); me.slideDir = -1; faceTo(me, me.root.position.x*.5, me.root.position.z + 10);
       camTo(new T.Vector3(me.root.position.x + 2.5, 1.7, me.root.position.z - 4.5), new T.Vector3(me.root.position.x, 1.2, me.root.position.z), 2); }, 700);
   }
@@ -820,6 +868,8 @@ const G3 = (()=>{
       tip(spec.tip || "Swipe towards a runner to play the pass. Lead them: aim into the space ahead.");
       let phase = "aim", t = 0, result = null, endT = 0, recv = null;
       const G = {humans, excite:.25};
+      let sel = 0; G.onKeyDown = key => { if (phase!=="aim") return; if (key==="ArrowLeft"||key==="ArrowRight"){ sel = (sel + (key==="ArrowLeft"?-1:1) + runners.length) % runners.length; const r = runners[sel].root.position; W.reticle.visible = true; W.reticle.rotation.x = -Math.PI/2; W.reticle.position.set(r.x, .05, r.z - 3); tip("Left and right to pick a runner, <b>Space</b> to play it"); }
+        if (key===" "){ const r = runners[sel].root.position; const lead = r.clone().addScaledVector(runners[sel].vel, .9); const s1 = toScreen(W.ball.position), s2 = toScreen(lead); W.reticle.visible = false; W.reticle.rotation.x = 0; G.onUp({a:{x:s1.x,y:s1.y}, b:{x:s1.x + (s2.x-s1.x)/1.8, y:s1.y + (s2.y-s1.y)/1.8}, len:99, speed:1.9, bend:0, dx:1, dy:-1}); } };
       G.onUp = sw => {
         if (phase!=="aim" || sw.len < 20) return;
         const end = screenRayToGround(sw.b.x + (sw.b.x - sw.a.x)*.8, sw.b.y + (sw.b.y - sw.a.y)*.8); if (!end) return;
@@ -847,7 +897,7 @@ const G3 = (()=>{
           diveKeeper(K, tgt.x, tgt.y, .15, fl);
           launch(W.ball.position.clone(), tgt, fl, .3, 0, {spinX:150, onStep:k=>{ if (sv && k > .97 && BF.mode==="path"){ BF.mode = "free"; BF.v.set(3, 2, 6); banner("Saved!", "bad"); sfx("ooh"); finish({chance:true}); } }});
           camTo(new T.Vector3(recv.root.position.x + 5, 3, recv.root.position.z + 6), new T.Vector3(0, 1, GZ), 2);
-          setTimeout(()=>{ if (result) return; if (BF.inNet){ celebrateGoal(recv, th); banner("ASSIST!", "goal", 2600); finish({assist:true}); } else { banner("Chance created", "warn"); sfx("groan"); finish({chance:true}); } }, (fl+.5)*1000/slow);
+          setTimeout(()=>{ if (result) return; if (BF.inNet){ celebrateGoal(recv, th); banner("ASSIST!", "goal", 2600); say(line("assist", spec)); finish({assist:true}); } else { banner("Chance created", "warn"); sfx("groan"); finish({chance:true}); } }, (fl+.5)*1000/slow);
         }, flight*1000/slow + 60);
       };
       function finish(r){ if (result) return; result = r; phase = "done"; setTimeout(()=>resolve({success:!!(r.assist||r.chance), assist:!!r.assist, quality: r.assist?1:r.chance?.6:.15}), r.assist ? 3200 : 1500); }
@@ -877,13 +927,14 @@ const G3 = (()=>{
       let idx = 0, phase = "run", result = null, window_ = null, beaten = 0;
       const G = {humans, excite:.25};
       const speed = 6.5 + skill*1.5;
+      G.onKeyDown = key => { const m = {ArrowLeft:[-80,0], ArrowRight:[80,0], ArrowUp:[0,-80]}[key]; if (m) G.onUp({dx:m[0], dy:m[1], len:80}); };
       G.onUp = sw => {
         if (phase!=="run" || !window_) return;
         const d = defs[idx], dirX = Math.abs(sw.dx) > Math.abs(sw.dy) ? Math.sign(sw.dx) : 0, up = sw.dy < -30 && Math.abs(sw.dx) < Math.abs(sw.dy);
         const dist = d.root.position.distanceTo(me.root.position), k = clamp01((dist - 1.6)/3.4), perfect = Math.abs(k - .45) < .22 + skill*.12;
         const right = up ? (Math.random() < .45 + skill*.3) : dirX !== 0 && dirX !== d.lean;
         window_ = null; ringHide();
-        if (perfect && right && Math.random() < .78 + skill*.2 - diff*.15){ beaten++; banner(pick3(["Skinned him!","Nutmeg!","Gone past!","Elastico!"]), "good", 900); sfx("ooh", .6); G.excite = .45; me.side = (me.side||0) + (dirX || 0)*1.6; d.state = "slide"; d.t = 0; d.beaten = true; idx++; slow = .5; setTimeout(()=>slow = 1, 380);
+        if (perfect && right && Math.random() < .78 + skill*.2 - diff*.15){ beaten++; banner(pick3(["Skinned him!","Nutmeg!","Gone past!","Elastico!"]), "good", 900); say(line("beaten")); sfx("ooh", .6); G.excite = .45; me.side = (me.side||0) + (dirX || 0)*1.6; d.state = "slide"; d.t = 0; d.beaten = true; idx++; slow = .5; setTimeout(()=>slow = 1, 380);
           if (idx >= defs.length){ phase = "through"; tip(""); setTimeout(()=>{ G.done = true; resolve({success:true, beaten, quality:1, through:true}); }, 700); } }
         else { phase = "lost"; d.state = "slide"; d.t = 0; banner(perfect ? "Read it!" : "Mistimed!", "bad"); sfx("groan"); BF.mode = "free"; BF.v.set(3*(d.lean||1), .6, 4); setTimeout(()=>resolve({success:false, beaten, quality:beaten/(defs.length+1)}), 1500); }
       };
@@ -921,13 +972,14 @@ const G3 = (()=>{
       ui.title.textContent = spec.title || "Stop him"; hudScore(spec.score||"");
       tip("<b>Tap</b> when the ring turns <b>gold</b> to win the ball. Too early and he's past you, too late is a foul.");
       let phase = "come", result = null; const G = {humans, excite:.25}, spd = 6 + diff*2.5;
+      G.onKeyDown = key => { if (key===" ") G.onUp({len:0, dx:0, dy:0, tap:true}); if (key==="ArrowLeft"||key==="ArrowRight") G.onUp({len:60, dx:key==="ArrowLeft"?-60:60, dy:0}); };
       const resolveT = (ok, txt, kind, extra={}) => { if (result) return; result = true; banner(txt, kind); ringHide(); setTimeout(()=>resolve({success:ok, quality:ok?1:.1, ...extra}), ok ? 1500 : 2200); };
       G.onUp = sw => {
         if (phase!=="come") return;
         const d = att.root.position.distanceTo(me.root.position), k = clamp01((d - 1.3)/5), good = Math.abs(k - .3) < .14 + skill*.12;
         if (sw.len > 40 && Math.abs(sw.dx) > Math.abs(sw.dy)) { me.state = "slide"; me.t = 0; } else { me.state = "kick"; me.t = 0; me.kickDur = .35; }
         phase = "done";
-        if (good && Math.random() < .8 + skill*.18 - diff*.12){ G.excite = .5; sfx("kick"); sfx("ooh", .6); BF.mode = "free"; BF.v.set((Math.random()-.5)*4, 1.5, 7); att.state = "dejected"; resolveT(true, pick3(["Won it!","Clean tackle!","Read it perfectly!"]), "good", {tackle:true}); }
+        if (good && Math.random() < .8 + skill*.18 - diff*.12){ G.excite = .5; sfx("kick"); sfx("ooh", .6); BF.mode = "free"; BF.v.set((Math.random()-.5)*4, 1.5, 7); att.state = "dejected"; resolveT(true, pick3(["Won it!","Clean tackle!","Read it perfectly!"]), "good", {tackle:true}); say(line("tackle")); }
         else if (k < .3){ // late: foul
           sfx("whistle"); const inBox = me.root.position.z > 36; resolveT(false, inBox ? "Penalty! Foul in the box" : "Foul! Yellow card", "bad", {foul:true, pen:inBox}); att.state = "dejected"; }
         else { // early: he skips past, shoots at our keeper
@@ -971,6 +1023,7 @@ const G3 = (()=>{
       tgt = new T.Vector3(side*(GW - .4 - Math.random()*1.3), high ? 1.6 + Math.random()*.6 : .25 + Math.random()*.5, 52.5);
       if (Math.random() < .14) tgt.x = (Math.random()-.5)*1;
       const speed = 22 + diff*9; flight = new T.Vector3(sx, BALL_R, sz).distanceTo(tgt)/speed;
+      G.onKeyDown = key => { const m = {ArrowLeft:[-70,-10], ArrowRight:[70,-10], ArrowUp:[0,-70], q:[-60,-60], e:[60,-60], Q:[-60,-60], E:[60,-60]}[key]; if (m) G.onUp({dx:m[0], dy:m[1], len:70}); };
       G.onUp = sw => {
         if (dive || phase==="done") return; if (sw.len < 25) return;
         const dx = Math.sign(sw.dx), up = clamp01(-sw.dy / Math.max(1, sw.len));
@@ -1009,6 +1062,7 @@ const G3 = (()=>{
       ui.title.textContent = spec.title || "Keepy-uppy"; let count = 0, over = false; hudScore("0 touches");
       tip("<b>Tap</b> the ball as it drops to knee height. Tap its <b>left or right</b> side to steer it back.");
       const G = {humans:[me], excite:.12};
+      G.onKeyDown = key => { if (key===" "||key==="ArrowLeft"||key==="ArrowRight"){ const bs = toScreen(W.ball.position); G.onUp({b:{x:bs.x + (key==="ArrowLeft"?30:key==="ArrowRight"?-30:0), y:bs.y}}); } };
       G.onUp = sw => {
         if (over) return; const b = W.ball.position, bs = toScreen(b);
         if (b.y > .25 && b.y < .95 && BF.v.y < 0){ count++; hudScore(count + " touches"); me.lift = 1; sfx("kick", .35);
@@ -1084,6 +1138,133 @@ const G3 = (()=>{
   function gaussR(){ let u=0,v=0; while(!u)u=Math.random(); while(!v)v=Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
   function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
 
+
+  /* ---------- motion-captured footballers (Quaternius CC0 mannequin + mocap clips) ---------- */
+  let GLB = null, glbTried = false;
+  const REG = {SKIN:0, SHIRT:1, SHORTS:2, SOCKS:3, BOOTS:4, HAND:5, JOINT:6, FOREARM:7};
+  async function loadGLB(){
+    if (glbTried) return; glbTried = true;
+    if (!ADD || !ADD.GLTFLoader || !ADD.SU) return;
+    try{
+      const gltf = await new ADD.GLTFLoader().loadAsync(window.G3_GLB_URL || ((window.G3_ASSETS || "assets/") + "footballer.glb"));
+      const sc = gltf.scene; sc.updateMatrixWorld(true);
+      const box = new T.Box3().setFromObject(sc), h = box.max.y - box.min.y, scale = 1.84/h;
+      const bones = {}; sc.traverse(o=>{ if (o.isBone) bones[o.name] = o; });
+      const fl = new T.Vector3(), bl = new T.Vector3(); bones.foot_l.getWorldPosition(fl); bones.ball_l.getWorldPosition(bl);
+      const fwd = bl.sub(fl).setY(0).normalize(), rotY = Math.atan2(fwd.x, fwd.z);
+      const meshes = []; sc.traverse(o=>{ if (o.isSkinnedMesh) meshes.push(o); });
+      // which part of the kit each vertex belongs to, from its strongest bone
+      const regionOf = name => /^(Head|neck)/.test(name) ? REG.SKIN : /hand|thumb|index|middle|ring|pinky/.test(name) ? REG.HAND : /lowerarm/.test(name) ? REG.FOREARM : /spine|clavicle|upperarm/.test(name) ? REG.SHIRT : /pelvis|root/.test(name) ? REG.SHORTS : /thigh/.test(name) ? REG.SHORTS : /calf/.test(name) ? REG.SOCKS : /foot|ball/.test(name) ? REG.BOOTS : REG.SKIN;
+      const head = {min:new T.Vector3(1e9,1e9,1e9), max:new T.Vector3(-1e9,-1e9,-1e9)};
+      const info = meshes.map(m=>{
+        const g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, pos = g.attributes.position, n = pos.count, reg = new Uint8Array(n), joint = /Joint/i.test(m.material.name || m.name);
+        const v = new T.Vector3(), kneeY = (()=>{ const p = new T.Vector3(); bones.calf_l.getWorldPosition(p); return p.y; })(), hipY = (()=>{ const p = new T.Vector3(); bones.thigh_l.getWorldPosition(p); return p.y; })();
+        for (let i=0;i<n;i++){
+          let best = 0, bw = -1; const ws = [sw.getX(i),sw.getY(i),sw.getZ(i),sw.getW(i)], is = [si.getX(i),si.getY(i),si.getZ(i),si.getW(i)]; for (let k=0;k<4;k++){ if (ws[k] > bw){ bw = ws[k]; best = is[k]; } }
+          const bn = m.skeleton.bones[best] ? m.skeleton.bones[best].name : ""; let r = regionOf(bn);
+          (m.getVertexPosition ? m.getVertexPosition(i, v) : v.fromBufferAttribute(pos, i)).applyMatrix4(m.matrixWorld);
+          if (/thigh/.test(bn) && v.y < hipY - (hipY - kneeY)*.42) r = REG.SKIN;      // shorts stop mid-thigh
+          if (/calf/.test(bn) && v.y > kneeY - .02*h) r = REG.SOCKS;
+          if (r===REG.SKIN && /^(Head)/.test(bn)){ head.min.min(v); head.max.max(v); }
+          reg[i] = joint && r===REG.SHIRT ? REG.SHIRT : joint && r===REG.SKIN ? REG.JOINT : r;
+        }
+        return {reg, joint};
+      });
+      GLB = {gltf, scale, rotY, meshes:meshes.map(m=>m.name), info, clips:Object.fromEntries(gltf.animations.map(a=>[a.name, a])), cache:new Map(), head:{c:head.min.clone().add(head.max).multiplyScalar(.5), r:(head.max.y - head.min.y)/2}, bindHeight:h};
+    }catch(e){ console.warn("footballer.glb", e); GLB = null; }
+  }
+  function kitMaterials(o){
+    const key = [o.shirt,o.shorts,o.socks,o.skin,o.boot,o.gk?1:0,o.glove,o.sleeves].join("|"); if (GLB.cache.has(key)) return GLB.cache.get(key);
+    const col = c => new T.Color(c), C = [col(o.skin || "#D9A37A"), col(o.shirt), col(o.shorts || "#fff"), col(o.socks || o.shirt), col(o.boot || "#121212"), col(o.gk ? (o.glove || "#e9f542") : (o.skin || "#D9A37A")), col(o.skin || "#D9A37A"), col((o.sleeves==="long" || o.gk) ? o.shirt : (o.skin || "#D9A37A"))];
+    if (o.sleeves==="long" || o.gk) C[REG.JOINT] = C[REG.SHIRT];
+    const out = GLB.info.map((inf, idx)=>{
+      const n = inf.reg.length, arr = new Float32Array(n*3);
+      for (let i=0;i<n;i++){ let r = inf.reg[i]; if ((o.sleeves==="long" || o.gk) && r===REG.SKIN && false) r = REG.SHIRT; const c = C[r]; arr[i*3] = c.r; arr[i*3+1] = c.g; arr[i*3+2] = c.b; }
+      return {arr, mat:new T.MeshStandardMaterial({vertexColors:true, roughness:.62, metalness:0})};
+    });
+    GLB.cache.set(key, out); return out;
+  }
+  const SKEL_KEYS = ["pelvis","spine_02","spine_03","Head","thigh_l","thigh_r","calf_l","calf_r","upperarm_l","upperarm_r","lowerarm_l","lowerarm_r","foot_l","foot_r"];
+  function glbHuman(o){
+    const model = ADD.SU.clone(GLB.gltf.scene), kit = kitMaterials(o);
+    let mi = 0; model.traverse(x=>{ if (x.isSkinnedMesh){ const k = kit[mi++]; x.geometry = x.geometry.clone(); x.geometry.setAttribute("color", new T.BufferAttribute(k.arr, 3)); x.material = k.mat; x.castShadow = true; x.frustumCulled = false; } });
+    const inner = new T.Group(); inner.add(model); model.scale.setScalar(GLB.scale); model.rotation.y = -GLB.rotY;
+    const root = new T.Group(); root.add(inner); W.people.add(root);
+    const bones = {}; model.traverse(x=>{ if (x.isBone && SKEL_KEYS.includes(x.name)) bones[x.name] = x; });
+    // hair and the shirt number ride on their bones
+    model.updateMatrixWorld(true);
+    const attach = (bone, obj, worldPos, worldQuat) => { bone.add(obj); const inv = new T.Matrix4().copy(bone.matrixWorld).invert(); const m = new T.Matrix4().compose(worldPos, worldQuat || new T.Quaternion(), new T.Vector3(1,1,1)); m.premultiply(inv); m.decompose(obj.position, obj.quaternion, obj.scale); };
+    if (!o.bald){ const hc = GLB.head.c.clone().multiplyScalar(GLB.scale), r = GLB.head.r*GLB.scale; const hcR = hc.applyAxisAngle(new T.Vector3(0,1,0), -GLB.rotY);
+      const hair = new T.Mesh(new T.SphereGeometry(r*1.05, 18, 10, 0, Math.PI*2, 0, Math.PI*.5), mat(o.hair || "#17130f", .85)); hair.castShadow = true;
+      attach(bones.Head, hair, hcR.add(new T.Vector3(0, r*.12, -r*.06)), new T.Quaternion().setFromEuler(new T.Euler(-.3, 0, 0))); }
+    if (o.number != null && bones.spine_03){ const p = new T.Vector3(); bones.spine_03.getWorldPosition(p);
+      const back = new T.Mesh(new T.PlaneGeometry(.34,.34), new T.MeshBasicMaterial({map:numberTexture(o.number, o.name, o.shirt, o.ink || (isLightHex(o.shirt)?"#111":"#fff")), transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2}));
+      attach(bones.spine_03, back, p.add(new T.Vector3(0, -.06, -.17)), new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0), Math.PI)); }
+    const mixer = new T.AnimationMixer(model), actions = {};
+    const H = {root, inner, model, bones, mixer, actions, glb:true, hips:{position:{y:0}}, chest:{rotation:{set(){},x:0,y:0,z:0}}, head:{rotation:{x:0}}, limbs:{L:{},R:{}}, phase:0, state:"idle", t:0, gk:!!o.gk, vel:new T.Vector3(), face:0, dive:null, cur:null};
+    return H;
+  }
+  const CLIP = {idle:"Idle_Loop", jog:"Jog_Fwd_Loop", run:"Jog_Fwd_Loop", sprint:"Sprint_Loop", ready:"Idle_Loop", wall:"Idle_FoldArms_Loop", jump:"Jump_Start", header:"Jump_Start", kick:"Idle_Loop", volley:"Idle_Loop", dive:"Idle_Loop", dejected:"Idle_No_Loop", slide:"Slide_Start", juggle:"Idle_Loop", tackled:"Hit_Knockback"};
+  const ONCE = {jump:1, header:1, slide:1, tackled:1};
+  function glbPlay(H, name, once, ts=1){
+    if (H.cur===name && H.curTs===ts) return; const clip = GLB.clips[name]; if (!clip) return;
+    let a = H.actions[name]; if (!a){ a = H.actions[name] = H.mixer.clipAction(clip); }
+    a.reset(); a.setLoop(once ? T.LoopOnce : T.LoopRepeat); a.clampWhenFinished = !!once; a.timeScale = ts;
+    if (H.cur && H.actions[H.cur]) a.crossFadeFrom(H.actions[H.cur], .18, false); a.play(); H.cur = name; H.curTs = ts;
+  }
+  const _q = () => new T.Quaternion(), _v = () => new T.Vector3();
+  function boneTurn(H, bone, axisLocalToRoot, angle){
+    if (!bone || !angle) return; const rq = _q(); H.root.getWorldQuaternion(rq); const axis = axisLocalToRoot.clone().applyQuaternion(rq).normalize();
+    const pq = _q(); bone.parent.getWorldQuaternion(pq); const dq = _q().setFromAxisAngle(axis, angle); const ld = pq.clone().invert().multiply(dq).multiply(pq); bone.quaternion.premultiply(ld);
+  }
+  let AX = null, AZ = null;
+  function glbAnimate(H, dt){
+    if (!AX){ AX = new T.Vector3(1,0,0); AZ = new T.Vector3(0,0,1); }
+    H.t += dt; let s = H.state;
+    if (s==="celebrate"){ const c = H.celeb || "arms"; s = c==="slide" ? "celeb-slide" : c==="fist" ? "celeb-fist" : "celeb-dance"; }
+    const clip = s==="celeb-slide" ? (H.t < .8 ? "Slide_Start" : "Slide_Loop") : s==="celeb-fist" ? "Yes" : s==="celeb-dance" ? "Dance_Loop" : s==="jump" && H.t > 1.2 ? "Idle_FoldArms_Loop" : CLIP[s] || "Idle_Loop";
+    glbPlay(H, clip, !!ONCE[s] || clip==="Slide_Start", s==="run" ? 1.35 : 1);
+    H.mixer.update(dt);
+    H.inner.position.y = 0; H.root.rotation.z = 0; H.root.rotation.x = 0;
+    if (s==="celeb-slide"){ const k = Math.min(1, H.t/1.1); H.root.position.z += dt*Math.max(0, 6*(1-k))*(H.slideDir||1); }
+    H.model.updateMatrixWorld(true);
+    const B = H.bones;
+    if (s==="kick" || s==="volley"){
+      const k = clamp01(H.t/(H.kickDur||.55)), leg = H.foot==="L" ? "l" : "r";
+      const swing = k < .55 ? -(k/.55)*1.1 : -1.1 + (k-.55)/.45*2.6, knee = k < .55 ? 1.4*k/.55 : Math.max(0, 1.4 - (k-.55)*5);
+      boneTurn(H, B["thigh_"+leg], AX, -swing*(s==="volley"?.9:1)); boneTurn(H, B["calf_"+leg], AX, knee);
+      boneTurn(H, B.upperarm_l, AZ, .5); boneTurn(H, B.upperarm_r, AZ, -.5);
+      if (s==="volley") H.root.rotation.z = (H.foot==="L"?1:-1)*.45*Math.sin(Math.min(1,k)*Math.PI);
+      if (H.t > (H.kickDur||.55) + .6) H.state = "idle";
+    } else if (s==="ready"){
+      boneTurn(H, B.thigh_l, AX, -.55); boneTurn(H, B.thigh_r, AX, -.55); boneTurn(H, B.calf_l, AX, 1); boneTurn(H, B.calf_r, AX, 1); boneTurn(H, B.spine_02, AX, .3);
+      boneTurn(H, B.upperarm_l, AZ, .7); boneTurn(H, B.upperarm_r, AZ, -.7); H.inner.position.y = -.14;
+    } else if (s==="dive"){
+      const d = H.dive, k = clamp01(H.t/d.dur), e = 1 - Math.pow(1-k, 2.2), arc = Math.sin(Math.min(1,k*1.15)*Math.PI);
+      H.root.position.x = d.x0 + (d.x1 - d.x0)*e; H.root.position.z = d.z0 + (d.z1 - d.z0)*e;
+      H.inner.position.y = d.h*arc*.55 - .1; H.root.rotation.z = -d.dir*Math.min(1.45, 1.45*e)*(d.h>1.3 ? .9 : 1.05);
+      boneTurn(H, B.upperarm_l, AZ, 2.6); boneTurn(H, B.upperarm_r, AZ, -2.6); boneTurn(H, B.thigh_l, AX, -.4*d.dir); boneTurn(H, B.calf_r, AX, .6);
+    } else if (s==="juggle"){ boneTurn(H, B.thigh_r, AX, H.lift ? -.95*H.lift : 0); boneTurn(H, B.calf_r, AX, H.lift ? .7*H.lift : 0); if (H.lift) H.lift = Math.max(0, H.lift - dt*6); }
+    else if (s==="header"){ const k = clamp01(H.t/.6); boneTurn(H, B.spine_02, AX, k<.5 ? -.5*k*2 : -.5 + (k-.5)*2.2); if (k>=1 && H.t > 1.4) H.state = "idle"; }
+    else if (s==="slide"){ H.inner.position.y = 0; }
+    H.root.rotation.y = H.face;
+  }
+  /* ---------- commentary ---------- */
+  const LINES = {
+    goal:["And it's in! What a finish!","Oh, that is sensational!","He's buried it!","Top corner! The keeper had no chance!","Cool as you like.","The net bulges and this place erupts!"],
+    save:["Brilliant save!","Denied by the keeper!","Great hands. Kept out.","He's got down well to that."],
+    post:["Off the woodwork!","Oh, it's rattled the post!","Agonisingly close. Off the frame."],
+    wide:["Just wide.","That's drifted past the post.","Over the bar. He'll want that one back.","Not enough on it."],
+    blocked:["Blocked!","Charged down!","Straight into the wall."],
+    assist:["What a ball! And he's finished it!","The pass was perfect, the finish matched it."],
+    tackle:["Superb tackle!","Timed to perfection.","Won it cleanly."],
+    beaten:["He's skinned him!","Lovely feet!","Gone past him like he wasn't there."]
+  };
+  function line(kind, spec){ const l = LINES[kind] || [""]; let t = pick3(l); if (spec && spec.surname && kind==="goal" && Math.random()<.5) t = `${spec.surname}! ` + t; return t; }
+  let commT = 0;
+  function say(text){ if (!text || !ui) return; ui.comm.textContent = text; ui.comm.classList.add("on"); clearTimeout(commT); commT = setTimeout(()=>ui.comm.classList.remove("on"), 3200);
+    if (voice && TTS) try{ TTS.speak(text, {voice:"rounded", rate:1.15}).catch(()=>{}); }catch(e){} }
+  function setTTS(t){ TTS = t; if (ui && ui.vbtn){ ui.vbtn.hidden = !t; ui.vbtn.dataset.on = voice ? "1" : "0"; } }
   /* ---------- public API ---------- */
   const KINDS = {shot:shotGame, pass:passGame, dribble:dribbleGame, tackle:tackleGame, save:saveGame, juggle:juggleGame, targets:targetsGame};
   // intro card → mini-game → result. Returns the mini-game result, or {aborted:true}.
@@ -1102,5 +1283,5 @@ const G3 = (()=>{
   async function playReel(reel){ await open({c1:reel.home.c1, c2:reel.home.c2, awayC1:reel.away.c1}); ensureAudio(); if (audio && audio.ctx.state==="suspended") audio.ctx.resume();
     return new Promise(async res=>{ finishFn = res; const r = await highlights(reel); if (finishFn===res){ finishFn = null; res(r); } }); }
   function esc3(s){ return String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-  return {play, playReel, open, close, card, banner, isOpen:()=>ui && !ui.el.hidden, preload:()=>loadThree().catch(()=>{}), _debug:()=>({W, BF, game, camera})};
+  return {play, playReel, open, close, card, banner, say, setTTS, line, isOpen:()=>ui && !ui.el.hidden, preload:()=>loadThree().catch(()=>{}), _debug:()=>({W, BF, game, camera, GLB, T})};
 })();

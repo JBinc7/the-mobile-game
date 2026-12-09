@@ -6,7 +6,7 @@
    board and a manager market that moves around you.
    ===================================================================== */
 let FORCED_TABLE = null, FORCED_CUPS = null;
-const isClubMode = () => S && (S.mode==="manager" || S.mode==="dof");
+const isClubMode = () => S && (S.mode==="manager" || aiBoss());
 const FORMATIONS = {
   "4-3-3":["GK","LB","CB","CB","RB","CDM","CM","CM","LW","ST","RW"],
   "4-2-3-1":["GK","LB","CB","CB","RB","CDM","CDM","CAM","LW","RW","ST"],
@@ -72,12 +72,12 @@ function pickXI(squad, form, pins){
 function teamStrength(){
   const xi = pickXI(S.squad, S.tactics.form, S.pins), vals = xi.map(x=>x.p ? effOvr(x.p, x.slot) : 30);
   let s = vals.reduce((a,b)=>a+b,0)/vals.length;
-  if (S.mode==="dof" && S.coach) s += (S.coach.rating - 3)*1.1;
+  if (aiBoss() && S.coach) s += (S.coach.rating - 3)*1.1;
   if (S.mode==="manager") s += (S.boss.rep - 50)*.02;
   return +s.toFixed(2);
 }
 function syncStrength(){ if (!S.world) return; S.world.str[S.club] = teamStrength(); }
-function styleOf(club){ if (club===S.club) return S.mode==="dof" && S.coach ? S.coach.style : S.tactics.style; const m = (S.mm||{})[club]; return m ? m.style : "possession"; }
+function styleOf(club){ if (club===S.club) return aiBoss() && S.coach ? S.coach.style : S.tactics.style; const m = (S.mm||{})[club]; return m ? m.style : "possession"; }
 function styleEdge(a, b){ return STYLES[a] && STYLES[a].beats===b ? 1.6 : STYLES[b] && STYLES[b].beats===a ? -1.6 : 0; }
 
 /* ---------- manager market: every club has a boss ---------- */
@@ -128,6 +128,7 @@ function buildCalendar(){
   S.tbl = Object.fromEntries(S.world.tiers[t].map(n=>[n, {p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0, form:[]}]));
   S.cups = {}; plan.forEach(p=>{ if (p.code!=="league") S.cups[p.code] = {name:p.name, alive:true, games:0, beaten:[], reached:null, won:false, eu:["UCL","UEL","UECL"].includes(p.code), pts:0, played:0}; });
   S.results = [];
+  euroLegs();
 }
 
 /* ---------- start a club career ---------- */
@@ -142,15 +143,17 @@ function clubBegin(){
     tactics:{form:d.form, style:d.style}, pins:[], dropped:[], phase:"preseason", board:{conf:65}, philosophy:d.philosophy};
   S.squad = genSquad(S.club);
   ensureMarket();
-  if (S.mode==="dof"){ const c = TIERS[tierOf(S.club)].country, [f,l] = MGR_NAMES[c] || MGR_NAMES.England; S.coach = {name:pick(f)+" "+pick(l), style:d.style, form:d.form, rating:3, wage:roundWage(TIERS[tierOf(S.club)].floor*3), yrs:2, trust:60}; S.fac = {academy:2, scouting:2, medical:2}; S.tactics = {form:S.coach.form, style:S.coach.style}; }
+  if (aiBoss()){ const c = TIERS[tierOf(S.club)].country, [f,l] = MGR_NAMES[c] || MGR_NAMES.England; S.coach = {name:pick(f)+" "+pick(l), style:d.style, form:d.form, rating:3, wage:roundWage(TIERS[tierOf(S.club)].floor*3), yrs:2, trust:60}; S.fac = {academy:2, scouting:2, medical:2}; S.tactics = {form:S.coach.form, style:S.coach.style}; }
+  if (S.mode==="owner"){ ownerInit(); }
   newSeasonSetup(true);
+  if (S.mode==="owner") S.balance = roundTM(TIERS[tierOf(S.club)].ceil*.45);
   clubDraft = null; save(); render(); window.scrollTo({top:0});
 }
 function seasonBudgets(){
   const t = tierOf(S.club), T = TIERS[t], r = meta(S.club).r || .7;
   const fin = S.lastFinish, bonus = fin ? clamp(1.2 - fin.pos/fin.n*.5, .7, 1.25) : 1;
-  S.budget = {transfer: roundTM(T.ceil*.55*(.6 + r*.6)*bonus*(S.mode==="dof"?1.15:1)), wageCap: Math.round(S.squad.reduce((s,p)=>s+p.wage,0)*1.12)};
-  if (S.mode==="dof") S.balance = (S.balance ?? 0) + S.budget.transfer;
+  S.budget = {transfer: roundTM(T.ceil*.55*(.6 + r*.6)*bonus*(aiBoss()?1.15:1)), wageCap: Math.round(S.squad.reduce((s,p)=>s+p.wage,0)*1.12)};
+  if (aiBoss()) S.balance = (S.balance ?? 0) + S.budget.transfer;
 }
 function boardTarget(){ const ex = expectedFinish(S.club); const T = TIERS[tierOf(S.club)];
   const tgt = T.level>1 && ex.rank <= (T.po ? T.po[1] : T.up) ? Math.max(1, ex.rank) : Math.min(ex.n - (T.down||3) , ex.rank + 2);
@@ -160,7 +163,8 @@ function newSeasonSetup(first){
   S.obj = boardTarget(); S.phase = "preseason"; S.market = genMarket(true); S.offers = []; S.listed = S.listed || [];
   S.squad.forEach(p=>{ p.apps = 0; p.g = 0; p.a = 0; p.rt = 0; p.form = 6.5; });
   const T = TIERS[tierOf(S.club)];
-  news("club", first ? `Welcome to ${S.club}` : `${seasonLabel(S.season)} begins`, `The board expect a finish of ${ord(S.obj.pos)} or better in the ${T.name}. Transfer budget: ${money(S.budget.transfer)}.${S.mode==="dof"?` Head coach: ${S.coach.name}.`:""}`);
+  if (!first) worldTransfers("Summer");
+  news("club", first ? `Welcome to ${S.club}` : `${seasonLabel(S.season)} begins`, `The board expect a finish of ${ord(S.obj.pos)} or better in the ${T.name}. Transfer budget: ${money(S.budget.transfer)}.${aiBoss()?` Head coach: ${S.coach.name}.`:""}`);
 }
 function news(kind, title, text){ (S.news ||= []).push({s:seasonLabel(S.season), kind, title, text}); if (S.news.length > 120) S.news.shift(); }
 
@@ -201,6 +205,8 @@ function liveStep(L){
   let us = (weHome?lh:la)/90, them = (weHome?la:lh)/90;
   if (L.stance==="attack"){ us *= 1.32; them *= 1.25; } if (L.stance==="defend"){ us *= .7; them *= .66; }
   if (L.talk==="fire"){ us *= 1.06; } if (L.talk==="calm"){ them *= .94; }
+  if (S.mode==="manager" && S.setp) us += .0011*setPieceFit();
+  if (S.mode==="manager" && !L.sim && (L.calls||0) < 2 && Math.random() < .0042){ L.pending = Math.random() < .5 ? "pen" : "chance"; L.calls = (L.calls||0) + 1; }
   const r = Math.random();
   const add = (mine, text, kind) => L.ev.push({m:L.min, mine, text, kind});
   if (r < us){ const sc = scorerFor(L.xi, "g"), as = Math.random() < .72 ? scorerFor(L.xi.filter(x=>x.p!==sc), "a") : null;
@@ -208,7 +214,7 @@ function liveStep(L){
     add(true, `GOAL! ${sc ? sc.n : "Own goal"}${as ? ` (assist ${as.n.split(" ").pop()})` : ""}`, "goal"); }
   else if (r < us + them){ if (weHome) L.ag++; else L.hg++; add(false, `Goal for ${L.fx.opp}. ${oppScorerName(L.fx.opp)} scores.`, "against"); }
   else if (r < us + them + .012){ const p = pick(L.xi.filter(x=>x.p)).p; add(true, `${p.n} is booked.`, "card"); }
-  else if (r < us + them + .0145 && L.subs < 5){ const p = pick(L.xi.filter(x=>x.p && x.slot!=="GK")).p; p.inj = 1 + Math.floor(Math.random()*5) + (S.tactics.style==="gegenpress"?1:0) - ((S.fac?.medical||2)-2); if (p.inj>0){ add(true, `${p.n} goes off injured (${p.inj} game${p.inj>1?"s":""}).`, "inj"); liveAutoSub(L, p); } }
+  else if (r < us + them + .0145 && L.subs < 5){ const p = pick(L.xi.filter(x=>x.p && x.slot!=="GK")).p; p.inj = 1 + Math.floor(Math.random()*5) + (S.tactics.style==="gegenpress"?1:0) - ((S.fac?.medical||2)-2); if (S.plans && S.plans[p.id]==="fitness") p.inj = Math.max(0, p.inj - 2); if (p.inj>0){ add(true, `${p.n} goes off injured (${p.inj} game${p.inj>1?"s":""}).`, "inj"); liveAutoSub(L, p); } }
   else if (r < us + them + .06){ add(Math.random()<us/(us+them), Math.random()<.5 ? "Big chance! Over the bar." : "Great save!", "chance"); }
   if (L.min >= 90 + (L.stoppage ??= 2 + Math.floor(Math.random()*5))) L.done = true;
 }
@@ -239,9 +245,13 @@ function finishLive(L){
   S.board.conf = clamp(S.board.conf + delta*(fx.type==="cup"?.6:1), 0, 100);
   const rec = {s:seasonLabel(S.season), comp:fx.type==="cup" ? fx.name + " · " + fx.round : TIERS[tierOf(S.club)].name, opp:fx.opp, home:weHome, gf, ga, res, ev:L.ev.filter(e=>e.kind==="goal"||e.kind==="against").map(e=>({m:e.m, mine:e.mine, t:e.text}))};
   S.results.push(rec); if (S.results.length > 80) S.results.shift();
+  if (!L.sim || Math.random() < .3){ if (res==="W" && exp < -3) maybePresser("win", `after ${fx.opp}`); else if (res==="L" && exp > 3) maybePresser("loss", `after ${fx.opp}`); }
+  if (Math.random() < .5) feedPush(res==="W" ? pick([`Get in! ${gf}–${ga}.`,`Great shift from the lads today.`,`${S.boss.name} knows exactly what he's doing.`]) : res==="L" ? pick([`${gf}–${ga}. Embarrassing.`,`Something has to change.`,`${S.boss.name} out? Asking for a friend.`]) : pick([`A point's a point.`,`Should have won that.`]), res==="W"?1:res==="L"?-1:0);
+  S.fans = clamp((S.fans ?? 55) + (res==="W"?1:res==="L"?-1:0), 0, 100);
+  ownerAfterMatch(fx, {res});
   return {gf, ga, res, rec};
 }
-function simOurMatch(fx){ const L = newLive(fx); while (!L.done) liveStep(L); return finishLive(L); }
+function simOurMatch(fx){ const L = newLive(fx); L.sim = true; while (!L.done) liveStep(L); return finishLive(L); }
 
 /* ---------- advancing the calendar ---------- */
 function curEvent(){ return S.cal && S.cal[S.ci]; }
@@ -261,7 +271,7 @@ function nextFixture(){
     const ev = S.cal[S.ci];
     if (ev.type==="cup" && !S.cups[ev.code]?.alive){ S.ci++; continue; }
     if (ev.type==="league"){ const f = ourLeagueFixture(ev.wk); if (!f){ simLeagueWeek(ev.wk, null); S.ci++; continue; } return {...ev, ...f}; }
-    if (ev.type==="cup"){ ev.opp ||= drawCupOpp(ev).n; ev.ostr ??= ev.eu ? (euroField(ev.code, S.club).find(x=>x.n===ev.opp)?.str ?? 70) : strOf(ev.opp); ev.home ??= Math.random()<.5; if (ev.round==="Final") ev.home = false; return ev; }
+    if (ev.type==="cup"){ const Cx = S.cups[ev.code]; if (ev.leg===2 && Cx && Cx.agg){ ev.opp = Cx.agg.opp; ev.ostr = Cx.agg.ostr; ev.home = !Cx.agg.home; } ev.opp ||= drawCupOpp(ev).n; ev.ostr ??= ev.eu ? (euroField(ev.code, S.club).find(x=>x.n===ev.opp)?.str ?? 70) : strOf(ev.opp); ev.home ??= Math.random()<.5; if (ev.round==="Final") ev.home = false; return ev; }
     return ev;
   }
   return null;
@@ -271,10 +281,12 @@ function simLeagueWeek(wk, ourResult){
 }
 function recordCupResult(ev, gf, ga){
   const C = S.cups[ev.code]; C.games++;
+  if (ev.leg===1){ C.agg = {opp:ev.opp, ostr:ev.ostr, home:ev.home, gf, ga}; C.reached = ev.round; return; }
+  if (ev.leg===2 && C.agg){ gf += C.agg.gf; ga += C.agg.ga; C.agg = null; }
   if (ev.eu && /League phase/.test(ev.round)){ C.played++; C.pts += gf>ga?3:gf===ga?1:0; C.reached = "League phase";
     const E = EURO[ev.code];
     if (C.played === E.phase){ if (C.pts < E.po){ C.alive = false; C.out = `Out in the league phase with ${C.pts} points`; news("bad", `${C.name}: out`, C.out+"."); } else if (C.pts >= E.top8){ // straight to the last 16: skip the play-off round
-        const po = S.cal.findIndex(x=>x.type==="cup" && x.code===ev.code && x.round==="Knockout play-off"); if (po>=0) S.cal[po].skip = true; news("good", `${C.name}: top eight`, `${C.pts} points. Straight into the round of 16.`); } }
+        S.cal.forEach(x=>{ if (x.type==="cup" && x.code===ev.code && x.round==="Knockout play-off") x.skip = true; }); news("good", `${C.name}: top eight`, `${C.pts} points. Straight into the round of 16.`); } }
     return; }
   let won = gf > ga, pens = null;
   if (gf===ga){ won = Math.random() < .5 + (strOf(S.club) - (ev.ostr ?? 60))/80; pens = won ? "won on penalties" : "lost on penalties"; }
@@ -294,9 +306,10 @@ function resolveEvent(liveResult){
 function afterMatchChecks(){
   syncStrength();
   // the board's patience
-  if (S.board.conf < 12 && !S.sacked){ S.sacked = true; S.phase = "sacked"; news("bad", "Sacked", `The board have lost faith. ${S.club} have relieved you of your duties.`); S.jobs = genJobs(true); }
+  if (S.mode==="dof" && S.balance < -TIERS[tierOf(S.club)].ceil*.5){ S.board.conf = clamp(S.board.conf - 1.5, 0, 100); if (!S.debtWarned){ S.debtWarned = true; news("bad", "The board are worried about money", `The club is ${money(-Math.round(S.balance))} in the red. Sell before they act.`); } }
+  if (S.board.conf < 12 && !S.sacked && S.mode!=="owner"){ S.sacked = true; S.phase = "sacked"; news("bad", "Sacked", `The board have lost faith. ${S.club} have relieved you of your duties.`); S.jobs = genJobs(true); }
   // DoF mode: your head coach can be sacked if you say so; the board pressure shows up in news
-  if (S.mode==="dof" && S.coach){ S.coach.trust = clamp(S.coach.trust + (S.results.length && S.results[S.results.length-1].res==="W" ? 2 : S.results[S.results.length-1]?.res==="L" ? -3 : 0), 0, 100); }
+  if (aiBoss() && S.coach){ S.coach.trust = clamp(S.coach.trust + (S.results.length && S.results[S.results.length-1].res==="W" ? 2 : S.results[S.results.length-1]?.res==="L" ? -3 : 0), 0, 100); }
   // incoming bids for your players during windows
   if (S.phase==="preseason" || S.phase==="window") incomingBids();
 }
@@ -304,7 +317,7 @@ function simToNext(stopAtWindow=true){
   let guard = 0, last = null;
   while (guard++ < 400){
     const ev = nextFixture(); if (!ev){ endOfSeason(); return; }
-    if (ev.type==="window"){ if (S.phase!=="window"){ S.phase = "window"; S.market = genMarket(false); news("club", "January window open", "The market is open until you advance."); } return; }
+    if (ev.type==="window"){ if (S.phase!=="window"){ S.phase = "window"; S.market = genMarket(false); worldTransfers("January"); news("club", "January window open", "The market is open until you advance."); } return; }
     last = resolveEvent(); afterMatchChecks(); if (S.sacked) return;
     if (!stopAtWindow) continue;
     return last;
@@ -324,6 +337,7 @@ function developSquad(){
     const a = p.age, gap = p.pot - p.ovr, play = clamp(p.apps/30, 0, 1);
     let g = a<=21 ? gap*.32*(.6+play*.6) : a<=24 ? gap*.25*(.6+play*.5) : a<=28 ? gap*.15 : a<=30 ? -.6 : a<=32 ? -2 : -3.4;
     if (p.yth && S.fac) g *= 1 + (S.fac.academy-2)*.08;
+    const plan = (S.plans||{})[p.id] || ""; if (plan==="develop" && a <= 23 && g > 0) g *= 1.3; if (plan.startsWith("retrain:")){ p.pos = plan.slice(8); g -= 1; delete S.plans[p.id]; }
     p.ovr = clamp(Math.round(p.ovr + g + gauss()*1.2), 30, 95); p.pot = Math.max(p.pot, p.ovr); p.age++;
     p.val = valueOf(p.ovr, p.age, p.pos); p.yrs--;
   });
@@ -369,7 +383,7 @@ function bid(id, raw){
   const p = S.market.find(x=>x.id===id); if (!p) return;
   const fee = p.ask===0 ? 0 : parseMoney(raw);
   if (p.ask>0 && !(fee > 0)){ flash = "Enter a fee like 5m or 750k."; return; }
-  const funds = S.mode==="dof" ? S.balance : S.budget.transfer;
+  const funds = aiBoss() ? S.balance : S.budget.transfer;
   if (fee > funds){ flash = `You've only ${money(Math.max(0,funds))} to spend.`; return; }
   if (S.squad.length >= 32){ flash = "Your squad is full (32). Sell or release someone first."; return; }
   const wage = roundWage(wageOf(p.val, tierOf(S.club)) * (1 + (1-p.interest)*.5));
@@ -377,7 +391,7 @@ function bid(id, raw){
   if (Math.random() > p.interest){ p.refused = true; flash = `${p.n} isn't interested in joining ${S.club}.`; return; }
   if (p.ask > 0 && fee < p.ask*.88){ if (fee >= p.ask*.7){ p.counter = roundTM(p.ask*(.95 + Math.random()*.1)); flash = `${p.from} reject ${money(fee)} and come back asking ${money(p.counter)}.`; } else flash = `${p.from} laugh off ${money(fee)} for ${p.n}.`; return; }
   // done deal
-  if (S.mode==="dof") S.balance -= fee; else S.budget.transfer -= fee;
+  if (aiBoss()) S.balance -= fee; else S.budget.transfer -= fee;
   const signed = {...p, wage, yrs:p.age < 30 ? 4 : 2, morale:72, from:undefined, ask:undefined, interest:undefined, counter:undefined, scoutErr:undefined, refused:undefined, apps:0, g:0, a:0, rt:0};
   S.squad.push(signed); S.market = S.market.filter(x=>x.id!==id);
   S.spent = (S.spent||0) + fee;
@@ -401,7 +415,7 @@ function acceptOffer(oid, yes){
   const p = S.squad.find(x=>x.id===o.pid); if (!p) return;
   if (!yes){ p.morale = clamp(p.morale - (p.ovr > strOf(S.club) ? 10 : 2), 0, 99); flash = `You turn down ${o.club}. ${p.morale < 40 ? `${p.n} is unhappy about it.` : ""}`; return; }
   S.squad = S.squad.filter(x=>x.id!==p.id); S.listed = (S.listed||[]).filter(x=>x!==p.id);
-  if (S.mode==="dof") S.balance += o.fee; else S.budget.transfer += Math.round(o.fee*.75);
+  if (aiBoss()) S.balance += o.fee; else S.budget.transfer += Math.round(o.fee*.75);
   S.sold = (S.sold||0) + o.fee;
   news("club", `Sold: ${p.n}`, `${p.n} joins ${o.club} for ${money(o.fee)}.`); flash = `${p.n} sold to ${o.club} for ${money(o.fee)}.`;
   syncStrength();
@@ -429,11 +443,12 @@ function endOfSeason(){
   S.history.push({season:sim.season, club:S.club, tier:t, pos:me.pos, n:rows.length, pts:me.pts, w:me.w, d:me.d, l:me.l, gf:me.gf, ga:me.ga, outcome:league.outcome,
     cups:Object.values(S.cups).map(C=>({name:C.name, res:C.won?"Winners":C.reached||"—"})), top:scorers[0] ? {n:scorers[0].n, g:scorers[0].g} : null, poty:best ? best.n : null, conf:Math.round(S.board.conf), target:S.obj.pos});
   S.lastFinish = {pos:me.pos, n:rows.length};
+  ownerSeasonEnd();
   S.review = {sim, me, verdict, rows, moved:sim.moved, scorer:scorers[0], poty:best};
   // manager market: sackings elsewhere, your contract, job offers
   managerMarketTurn(sim);
   S.phase = "review";
-  if (S.board.conf < 15){ S.sacked = true; news("bad", "Sacked", "The board have decided to make a change."); }
+  if (S.board.conf < 15 && S.mode!=="owner"){ S.sacked = true; news("bad", "Sacked", "The board have decided to make a change."); }
   S.jobs = genJobs(S.sacked);
 }
 function managerMarketTurn(sim){
@@ -457,14 +472,14 @@ function takeJob(club){
   S.mm[old] = {name:"(vacant)", style:pick(Object.keys(STYLES)), seasons:0, rating:3}; delete S.mm[club];
   S.club = club; S.squad = genSquad(club); S.pins = []; S.dropped = []; S.listed = []; S.sacked = false; S.board.conf = 62; S.boss.yrs = 3;
   S.spent = 0; S.sold = 0;
-  if (S.mode==="dof"){ const c = TIERS[tierOf(club)].country, [f,l] = MGR_NAMES[c] || MGR_NAMES.England; S.coach = {name:pick(f)+" "+pick(l), style:pick(Object.keys(STYLES)), form:pick(Object.keys(FORMATIONS)), rating:3, wage:roundWage(TIERS[tierOf(club)].floor*3), yrs:2, trust:60}; S.tactics = {form:S.coach.form, style:S.coach.style}; S.balance = 0; }
+  if (aiBoss()){ const c = TIERS[tierOf(club)].country, [f,l] = MGR_NAMES[c] || MGR_NAMES.England; S.coach = {name:pick(f)+" "+pick(l), style:pick(Object.keys(STYLES)), form:pick(Object.keys(FORMATIONS)), rating:3, wage:roundWage(TIERS[tierOf(club)].floor*3), yrs:2, trust:60}; S.tactics = {form:S.coach.form, style:S.coach.style}; S.balance = 0; }
   news("club", `New job: ${club}`, `You leave ${old} and take charge at ${club}.`);
 }
 function nextSeason(){
   if (S.sacked && !S.jobOk){ return; }
   developSquad(); retireAndExpire();
   S.season++; S.boss.age++; S.boss.yrs--;
-  if (S.mode==="dof" && S.coach){ S.coach.yrs--; if (S.coach.yrs<=0){ news("club", "Coach's contract", `${S.coach.name}'s deal has run out. He stays on a rolling deal until you decide.`); S.coach.yrs = 1; } }
+  if (aiBoss() && S.coach){ S.coach.yrs--; if (S.coach.yrs<=0){ news("club", "Coach's contract", `${S.coach.name}'s deal has run out. He stays on a rolling deal until you decide.`); S.coach.yrs = 1; } }
   // revenue and prize money for the director
   if (S.mode==="dof"){ const T = TIERS[tierOf(S.club)]; const prize = roundTM(T.ceil*.15*(1 - (S.lastFinish.pos-1)/S.lastFinish.n)); S.balance += prize - wageBill()*52*.15; news("club", "Season accounts", `Prize money and TV: ${money(prize)}. Balance after wages: ${money(Math.round(S.balance))}.`); }
   S.review = null; S.jobs = null; S.jobOk = false; S.phase = "preseason";
@@ -479,20 +494,20 @@ function renderClub(){
   if (!S) return renderClubCreate();
   const m = meta(S.club), t = tierOf(S.club), T = TIERS[t];
   $("#bandRight").innerHTML = `<span class="season-tag">${seasonLabel(S.season)}</span><button class="btn ghost" data-act="hub">Modes</button>`;
-  const mgrMode = S.mode==="manager";
-  const tabs = [["home","Matchday"],["squad","Squad"],[mgrMode?"tactics":"staff", mgrMode?"Tactics":"Staff"],["market","Transfers"],["league","League"],["club","Club"]];
+  const mgrMode = S.mode==="manager", own = S.mode==="owner";
+  const tabs = own ? [["home","Matchday"],["biz","Business"],["staff","Staff"],["squad","Squad"],["market","Transfers"],["league","League"],["club","Club"]] : [["home","Matchday"],["squad","Squad"],[mgrMode?"tactics":"staff", mgrMode?"Tactics":"Staff"],["market","Transfers"],["league","League"],["club","Club"]];
   if (!tabs.some(x=>x[0]===ctab)) ctab = "home";
-  const body = ctab==="home" ? clubHome() : ctab==="squad" ? squadPanel() : ctab==="tactics" ? tacticsPanel() : ctab==="staff" ? staffPanel() : ctab==="market" ? marketPanel() : ctab==="league" ? leaguePanel() : clubHistPanel();
+  const body = ctab==="home" ? clubHome() : ctab==="squad" ? squadPanel() : ctab==="tactics" ? tacticsPanel() : ctab==="staff" ? staffPanel() : ctab==="biz" ? businessPanel() : ctab==="market" ? marketPanel() : ctab==="league" ? leaguePanel() : clubHistPanel();
   const conf = Math.round(S.board.conf), offersN = (S.offers||[]).length;
   $("#app").innerHTML = `${flash?`<p class="ref" role="status" style="margin:0 0 18px">${esc(flash)}</p>`:""}
   <div class="board">
     <div class="col">
       <section class="panel card clubcard">
-        <div class="cc-top" style="--c1:${m.c1};--c2:${m.c2}">${crest(m)}<div><div class="cc-role">${mgrMode?"Manager":"Director of Football"}</div><div class="cc-name">${esc(S.boss.name)}</div></div></div>
+        <div class="cc-top" style="--c1:${m.c1};--c2:${m.c2}">${crest(m)}<div><div class="cc-role">${mgrMode?"Manager":own?"Owner":"Director of Football"}</div><div class="cc-name">${esc(S.boss.name)}</div></div></div>
         <div class="card-body">
           <p class="pname" style="font-size:28px">${esc(S.club)}</p>
           <div class="label">${esc(T.name)} · ${esc(T.country)}</div>
-          <div class="loyal"><span class="label">Board confidence · ${conf>=75?"Delighted":conf>=55?"Content":conf>=35?"Uneasy":conf>=20?"Concerned":"On the brink"}</span><div class="meter ${conf<30?"bad":""}"><span style="width:${conf}%"></span></div></div>
+          <div class="loyal"><span class="label">${S.mode==="owner"?"Supporters' trust":"Board confidence"} · ${conf>=75?"Delighted":conf>=55?"Content":conf>=35?"Uneasy":conf>=20?"Concerned":"On the brink"}</span><div class="meter ${conf<30?"bad":""}"><span style="width:${conf}%"></span></div></div>
           <div class="facts">
             <div class="fact"><div class="label">Team OVR</div><div class="v">${Math.round(strOf(S.club))}</div></div>
             <div class="fact"><div class="label">Position</div><div class="v">${S.phase==="review"&&S.review?ord(S.review.me.pos):myPos()?ord(myPos()):"—"}</div></div>
@@ -503,7 +518,7 @@ function renderClub(){
             <div class="fact"><div class="label">Wages</div><div class="v" style="font-size:15px">${wageTxt(wageBill())}</div></div>
             <div class="fact"><div class="label">Record</div><div class="v" style="font-size:17px">${S.boss.games?Math.round(S.boss.wins/S.boss.games*100)+"%":"—"}</div></div>
           </div>
-          ${S.mode==="dof"&&S.coach?`<div class="label">Head coach · ${esc(S.coach.name)} · ${"★".repeat(S.coach.rating)}${"☆".repeat(5-S.coach.rating)} · ${STYLES[S.coach.style].n}</div>`:""}
+          ${aiBoss()&&S.coach?`<div class="label">Head coach · ${esc(S.coach.name)} · ${"★".repeat(S.coach.rating)}${"☆".repeat(5-S.coach.rating)} · ${STYLES[S.coach.style].n}</div>`:""}
           <div class="label">${S.tactics.form} · ${STYLES[S.tactics.style].n}</div>
         </div>
       </section>
@@ -524,13 +539,13 @@ function renderClubCreate(){
   const d = clubDraft || (clubStartNew(MODE), clubDraft);
   $("#bandRight").innerHTML = `<button class="btn ghost" data-act="hub">Modes</button>`;
   const m = meta(d.club), t = (()=>{ for (const k of LEAGUES) if (TIER_LISTS[k].includes(d.club)) return k; return 2; })();
-  const dof = d.mode==="dof";
+  const dof = d.mode!=="manager", own = d.mode==="owner";
   $("#app").innerHTML = `<div class="board">
-    <div class="col"><section class="panel card clubcard"><div class="cc-top" style="--c1:${m.c1};--c2:${m.c2}">${crest(m)}<div><div class="cc-role">${dof?"Director of Football":"Manager"}</div><div class="cc-name">${esc(d.name||"You")}</div></div></div>
+    <div class="col"><section class="panel card clubcard"><div class="cc-top" style="--c1:${m.c1};--c2:${m.c2}">${crest(m)}<div><div class="cc-role">${own?"Owner":dof?"Director of Football":"Manager"}</div><div class="cc-name">${esc(d.name||"You")}</div></div></div>
       <div class="card-body"><p class="pname" style="font-size:28px">${esc(d.club)}</p><div class="label">${esc(TIERS[t].name)} · ${esc(m.nick||"")}</div><p class="hint">${esc(m.bio||"")}</p></div></section></div>
     <div class="col"><section class="panel">
-      <h2>${dof?"Take the director's chair":"Take the dugout"}</h2>
-      <p class="hint">${dof?"You run football operations: hire the head coach, buy and sell players, fund the academy and answer to the board. The coach picks the team.":"You pick the team, the shape and the style, make the calls during matches and handle transfers. Results decide how long you last."}</p>
+      <h2>${own?"Buy a football club":dof?"Take the director's chair":"Take the dugout"}</h2>
+      <p class="hint">${own?"You own the club. Set ticket prices, build the stadium, take on investors, choose the manager and how much he can spend. Go bust and you lose it.":dof?"You run football operations: hire the head coach, buy and sell players, fund the academy and answer to the board. The coach picks the team.":"You pick the team, the shape and the style, make the calls during matches and handle transfers. Results decide how long you last."}</p>
       <form id="clubForm" class="col" style="gap:14px;margin-top:10px">
         <div class="grid-form">
           <div class="field"><label for="cd-name">Your name</label><input id="cd-name" data-ck="name" value="${esc(d.name)}" maxlength="28" autocomplete="off"></div>
@@ -541,10 +556,10 @@ function renderClubCreate(){
         <div class="grid-form">
           <div class="field"><label for="cd-form">${dof?"Coach's formation":"Formation"}</label><select id="cd-form" data-ck="form">${Object.keys(FORMATIONS).map(f=>`<option ${f===d.form?"selected":""}>${f}</option>`).join("")}</select></div>
           <div class="field"><label for="cd-style">${dof?"Coach's style":"Playing style"}</label><select id="cd-style" data-ck="style">${Object.entries(STYLES).map(([k,s])=>`<option value="${k}" ${k===d.style?"selected":""}>${s.n}</option>`).join("")}</select></div>
-          ${dof?`<div class="field"><label for="cd-phil">Club philosophy</label><select id="cd-phil" data-ck="philosophy">${[["balanced","Balanced"],["youth","Youth first"],["winnow","Win now"],["moneyball","Moneyball"]].map(([k,l])=>`<option value="${k}" ${k===d.philosophy?"selected":""}>${l}</option>`).join("")}</select></div>`:""}
+          ${dof&&!own?`<div class="field"><label for="cd-phil">Club philosophy</label><select id="cd-phil" data-ck="philosophy">${[["balanced","Balanced"],["youth","Youth first"],["winnow","Win now"],["moneyball","Moneyball"]].map(([k,l])=>`<option value="${k}" ${k===d.philosophy?"selected":""}>${l}</option>`).join("")}</select></div>`:""}
         </div>
         <p class="hint">${esc(STYLES[d.style].d)}</p>
-        <div class="row"><button class="btn primary" type="submit">Start ${dof?"as director":"as manager"}</button><button class="btn" type="button" data-act="cd-rand">Random club</button><span class="err" id="clubErr" role="alert"></span></div>
+        <div class="row"><button class="btn primary" type="submit">Start ${own?"as owner":dof?"as director":"as manager"}</button><button class="btn" type="button" data-act="cd-rand">Random club</button><span class="err" id="clubErr" role="alert"></span></div>
       </form>
     </section></div></div>`;
 }
@@ -575,8 +590,9 @@ function clubHome(){
     </section>`;
   }
   const lastR = (S.results||[]).slice(-1)[0];
-  return `${live?livePanel():main}
+  return `${presserPanel()}${live?livePanel():main}
     ${lastR && !live ? lastResultPanel(lastR) : ""}
+    ${feedPanel()}
     <section class="panel"><h2>News</h2><div class="inbox">${(S.news||[]).slice(-8).reverse().map(n=>`<div class="msg-item k-${n.kind==="good"?"good":n.kind==="bad"?"bad":"club"}"><span class="msg-ic">${n.kind==="good"?"✓":n.kind==="bad"?"!":"i"}</span><div><div class="msg-t">${esc(n.title)}</div><p>${esc(n.text)}</p></div></div>`).join("")}</div></section>`;
 }
 function lastResultPanel(r){
@@ -596,7 +612,7 @@ function runLive(){
   clearInterval(liveTimer);
   liveTimer = setInterval(()=>{
     if (!live || live.paused || live.pre) return;
-    for (let i=0;i<live.speed;i++){ liveStep(live); if (live.done) break;
+    for (let i=0;i<live.speed;i++){ liveStep(live); if (live.pending){ const k = live.pending; live.pending = null; managerMoment(live, k); break; } if (live.done) break;
       if (S.mode==="manager" && live.min===45 && !live.ht){ live.ht = true; live.paused = true; live.prompt = "ht"; break; }
       if (S.mode==="manager" && live.min===70 && !live.d70){ live.d70 = true; live.paused = true; live.prompt = "70"; break; } }
     if (live.done){ clearInterval(liveTimer); live.prompt = "ft"; live.paused = true; }
@@ -654,13 +670,14 @@ function squadPanel(){
     </tbody></table></div></section>`;
 }
 /* ---------- tactics (manager) ---------- */
+function plansPanelWrap(h){ return h + plansPanel(); }
 function tacticsPanel(){
   const xi = pickXI(S.squad, S.tactics.form, S.pins);
-  return `<section class="panel"><h2>Tactics</h2>
+  return plansPanelWrap(`<section class="panel"><h2>Tactics</h2>
     <h3>Formation</h3><div class="chips">${Object.keys(FORMATIONS).map(f=>`<button class="chip ${S.tactics.form===f?"on":""}" type="button" data-act="tc-form" data-k="${f}">${f}</button>`).join("")}</div>
     <h3>Style</h3><div class="styles">${Object.entries(STYLES).map(([k,s])=>`<button class="stylecard ${S.tactics.style===k?"on":""}" type="button" data-act="tc-style" data-k="${k}"><b>${s.n}</b><span>${s.d}</span><i>Beats ${STYLES[s.beats].n.toLowerCase()}</i></button>`).join("")}</div>
     <h3>Your XI · team OVR ${Math.round(teamStrength())}</h3>${pitchSVG(xi)}
-  </section>`;
+  </section>`);
 }
 const SLOT_XY = {
   "4-3-3":[[50,92],[15,72],[38,76],[62,76],[85,72],[50,58],[32,46],[68,46],[18,22],[50,14],[82,22]],
@@ -701,10 +718,10 @@ function marketPanel(){
   const offers = (S.offers||[]).map(o=>{ const p = S.squad.find(x=>x.id===o.pid); if (!p) return ""; return `<div class="offerrow"><span><b>${esc(o.club)}</b> bid <b>${money(o.fee)}</b> for ${esc(p.n)} (${p.pos}, ${p.ovr}, value ${money(p.val)})</span><span class="row"><button class="btn small primary" type="button" data-act="of-yes" data-k="${o.id}">Accept</button><button class="btn small" type="button" data-act="of-no" data-k="${o.id}">Reject</button></span></div>`; }).join("");
   let list = (S.market||[]).slice(); if (mkFilter.pos!=="all") list = list.filter(p=>p.pos===mkFilter.pos); if (mkFilter.q) list = list.filter(p=>p.n.toLowerCase().includes(mkFilter.q.toLowerCase()));
   list.sort((a,b)=> mkFilter.sort==="age" ? a.age-b.age : mkFilter.sort==="price" ? a.ask-b.ask : mkFilter.sort==="pot" ? b.pot-a.pot : b.ovr-a.ovr);
-  const funds = S.mode==="dof" ? S.balance : S.budget.transfer;
+  const funds = aiBoss() ? S.balance : S.budget.transfer;
   return `${offers?`<section class="panel"><h2>Bids for your players</h2><div class="col" style="gap:8px">${offers}</div></section>`:""}
   <section class="panel"><h2>Transfer market</h2>
-    <p class="hint">${open?`Window open. ${S.mode==="dof"?"Balance":"Budget"}: <b>${money(Math.max(0,Math.round(funds)))}</b>. Wage bill ${wageTxt(wageBill())} of ${wageTxt(S.budget.wageCap)}. Type a fee (like 4.5m or 600k) and bid.`:"The window is shut. It opens in pre-season and in January."}</p>
+    <p class="hint">${open?`Window open. ${aiBoss()?"Balance":"Budget"}: <b>${money(Math.max(0,Math.round(funds)))}</b>. Wage bill ${wageTxt(wageBill())} of ${wageTxt(S.budget.wageCap)}. Type a fee (like 4.5m or 600k) and bid.`:"The window is shut. It opens in pre-season and in January."}</p>
     <div class="row" style="margin-bottom:10px"><select id="mk-pos" aria-label="Position">${["all",...Object.keys(ADJ)].map(p=>`<option ${mkFilter.pos===p?"selected":""} value="${p}">${p==="all"?"All positions":p}</option>`).join("")}</select>
       <select id="mk-sort" aria-label="Sort by">${[["ovr","Best now"],["pot","Best potential"],["age","Youngest"],["price","Cheapest"]].map(([k,l])=>`<option value="${k}" ${mkFilter.sort===k?"selected":""}>${l}</option>`).join("")}</select>
       <input id="mk-q" placeholder="Search names" value="${esc(mkFilter.q)}" style="max-width:200px"></div>
@@ -756,8 +773,8 @@ document.addEventListener("click", e=>{
   if (a==="cd-rand"){ clubDraft.club = randomClub(clubDraft.club); renderClubCreate(); return; }
   if (!S) return;
   if (a==="ctab"){ ctab = k; render(); }
-  else if (a==="c-start"){ S.phase = "season"; S.market = []; S.offers = []; news("club", "The season is under way", "The summer window has closed."); done(); }
-  else if (a==="c-window-close"){ S.phase = "season"; S.market = []; S.offers = []; S.ci++; done(); }
+  else if (a==="c-start"){ ownerAutoTransfers(); S.phase = "season"; S.market = []; S.offers = []; news("club", "The season is under way", "The summer window has closed."); done(); }
+  else if (a==="c-window-close"){ ownerAutoTransfers(); S.phase = "season"; S.market = []; S.offers = []; S.ci++; done(); }
   else if (a==="c-sim"){ simToNext(); done(); }
   else if (a==="c-simwin"){ let g = 0; while (g++ < 200){ const ev = nextFixture(); if (!ev){ endOfSeason(); break; } if (ev.type==="window"){ simToNext(); break; } resolveEvent(); afterMatchChecks(); if (S.sacked) break; } done(); }
   else if (a==="c-end"){ endOfSeason(); done(); }
@@ -776,7 +793,7 @@ document.addEventListener("click", e=>{
   else if (a==="sq-drop"){ S.dropped = (S.dropped||[]).includes(k) ? S.dropped.filter(x=>x!==k) : [...(S.dropped||[]), k]; S.pins = (S.pins||[]).filter(x=>x!==k); syncStrength(); done(); }
   else if (a==="sq-renew"){ renewPlayer(k); done(); }
   else if (a==="sq-list"){ S.listed = (S.listed||[]).includes(k) ? S.listed.filter(x=>x!==k) : [...(S.listed||[]), k]; done(); }
-  else if (a==="sq-release"){ if (b.dataset.sure!=="1"){ b.dataset.sure = "1"; b.textContent = "Sure?"; return; } const p = S.squad.find(x=>x.id===k); if (S.squad.length <= 16){ flash = "You need at least 16 players."; done(); return; } S.squad = S.squad.filter(x=>x.id!==k); const pay = p.wage*52*Math.max(0,p.yrs)*.5; if (S.mode==="dof") S.balance -= pay; else S.budget.transfer = Math.max(0, S.budget.transfer - pay); flash = `${p.n} released. Pay-off: ${money(pay)}.`; syncStrength(); done(); }
+  else if (a==="sq-release"){ if (b.dataset.sure!=="1"){ b.dataset.sure = "1"; b.textContent = "Sure?"; return; } const p = S.squad.find(x=>x.id===k); if (S.squad.length <= 16){ flash = "You need at least 16 players."; done(); return; } S.squad = S.squad.filter(x=>x.id!==k); const pay = p.wage*52*Math.max(0,p.yrs)*.5; if (aiBoss()) S.balance -= pay; else S.budget.transfer = Math.max(0, S.budget.transfer - pay); flash = `${p.n} released. Pay-off: ${money(pay)}.`; syncStrength(); done(); }
   else if (a==="tc-form"){ S.tactics.form = k; syncStrength(); done(); }
   else if (a==="tc-style"){ S.tactics.style = k; syncStrength(); done(); }
   else if (a==="mk-free"){ bid(k, "0"); done(); }

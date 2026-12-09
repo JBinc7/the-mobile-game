@@ -3,7 +3,7 @@
    Modes hub · player ratings & growth · archetypes · Matchday (play your
    season in 3D moments) · Training Ground · the Arena (skill challenges)
    ===================================================================== */
-const VERSION = "3.0";
+const VERSION = "3.1";
 const MODES = {
   player:{key:"efp-career-v1", doc:"save", name:"Player Career", short:"Player"},
   manager:{key:"efp-manager-v1", doc:"save-manager", name:"Manager Career", short:"Manager"},
@@ -108,7 +108,7 @@ function skillFor(kind){
   if (g) return kind==="save" ? (a.ref*.5 + a.div*.5) : kind==="pass" ? a.kic : a.pos;
   return {shot:a.sho, volley:(a.sho*.6+a.phy*.4), header:(a.phy*.55+a.sho*.45), pass:a.pas, dribble:(a.dri*.7+a.pac*.3), tackle:(a.def*.75+a.phy*.25), freekick:(a.sho*.5+a.pas*.5), juggle:a.dri}[kind] ?? 60;
 }
-function myLook(){ const pl = S.player; return {skin:SKIN[pl.skin ?? 1], hair:HAIRC[pl.hairColour||"Black"], number:pl.number, surname:(String(pl.name||"").trim().split(/\s+/).pop()||"").slice(0,12)}; }
+function myLook(){ const pl = S.player; return {skin:SKIN[pl.skin ?? 1], hair:HAIRC[pl.hairColour||"Black"], number:pl.number, surname:(String(pl.name||"").trim().split(/\s+/).pop()||"").slice(0,12), boot:S.kit&&S.kit.boot, sleeves:S.kit&&S.kit.sleeves}; }
 function themeVs(opp){ const m = meta(S.club), o = opp ? (meta(opp) || {}) : {c1:"#e5e7eb", c2:"#111827"}; let a1 = o.c1 || "#e5e7eb", a2 = o.c2 || "#111827";
   if (colourClash(m.c1, a1)) { a1 = o.c2 && !colourClash(m.c1, o.c2) ? o.c2 : "#f3f4f6"; a2 = "#111827"; }
   return {c1:m.c1, c2:m.c2, awayC1:a1, awayC2:a2}; }
@@ -169,7 +169,7 @@ async function runMoment(type, ctx){
   return r;
 }
 function simMoment(type, spec){
-  const p = clamp(.25 + (spec.skill||60)/100*.55 - (spec.diff||.5)*.3, .08, .85);
+  const p = clamp(.25 + (spec.skill||60)/100*.55 - (spec.diff||.5)*.3, .08, .85) * .78;
   const ok = Math.random() < p;
   if (/pass|through|cutback/.test(type)) return {success:ok, assist:ok && Math.random()<.6, simmed:true};
   if (/tackle|block/.test(type)) return {success:ok, conceded:!ok && Math.random()<.35, simmed:true};
@@ -245,8 +245,11 @@ async function playFixture(f){
   const sc = () => f.home ? `${S.club} ${gf}–${ga} ${f.opp}` : `${f.opp} ${ga}–${gf} ${S.club}`;
   for (let i=0;i<nM;i++){
     const m = mins[i]; scoreAt(m);
-    const type = wpick(MOMENT_POOL[pos] || MOMENT_POOL.CM);
-    const r = await runMoment(type, {theme:th, diff, teamQ:teamQ(), score:sc(), kicker:`${m}' · ${f.cname} · ${f.home?"home":"away"}`});
+    const chasing = m >= 70 && gf < ga, holding = m >= 75 && gf > ga;
+    const pool = chasing && pos!=="GK" ? (MOMENT_POOL[pos]||MOMENT_POOL.CM).filter(x=>!/tackle|block/.test(x[0])) : holding && ["CB","LB","RB","CDM"].includes(pos) ? [["tackle",1],["block",1]] : (MOMENT_POOL[pos] || MOMENT_POOL.CM);
+    const type = wpick(pool.length ? pool : MOMENT_POOL.CM);
+    const rivalHere = S.rival && S.rival.club===f.opp;
+    const r = await runMoment(type, {theme:th, diff, teamQ:teamQ(), score:sc(), kicker:`${m}' · ${f.cname} · ${f.home?"home":"away"}${chasing?" · you need a goal":holding?" · see it out":""}${rivalHere?" · rival watch":""}`});
     if (!r || r.aborted){ return false; }
     q.push(r.success ? (r.goal||r.assist||r.save ? 1 : .7) : .25);
     if (r.goal){ gf++; myG++; }
@@ -266,6 +269,8 @@ async function playFixture(f){
   const motm = f.rating >= 8.3;
   await G3.card(`<div class="g3-kick">Full time · ${esc(f.cname)}</div><h3>${esc(sc())}</h3>
     <p>${pts==="W"?"A win.":pts==="D"?"A draw.":"A defeat."} Your rating: <b>${f.rating.toFixed(1)}</b>${myG?` · ${myG} goal${myG>1?"s":""}`:""}${myA?` · ${myA} assist${myA>1?"s":""}`:""}${f.cs&&["GK","CB","LB","RB"].includes(pos)?" · clean sheet":""}.${motm?" <b>Player of the match.</b>":""}${ups.length?`<br>Improved: ${ups.map(attrName).join(", ")} +1`:""}</p>`, ["Continue"]);
+  if (myG >= 2 || f.rating >= 8.4) maybePresser("win", `after ${f.opp}`); else if (f.rating < 5.6 && pts==="L") maybePresser("loss", `after ${f.opp}`);
+  feedPush(pts==="W" ? (myG ? `${S.player.name.split(" ").pop()} delivers again. ${gf}–${ga}.` : `Three points. ${gf}–${ga}. Job done.`) : pts==="L" ? `${ga}–${gf} defeat to ${f.opp}. Not good enough.` : `A point against ${f.opp}. Fine.`, pts==="W"?1:pts==="L"?-1:0);
   if (myG >= 3) note("good", `Hat-trick against ${f.opp}`, `You scored ${myG} in a ${gf}–${ga} ${pts==="W"?"win":pts==="D"?"draw":"defeat"} in the ${f.cname}. The match ball is yours.`);
   else if (motm) note("good", `Player of the match v ${f.opp}`, `Rated ${f.rating.toFixed(1)} in the ${f.cname}. ${fanLine(f, pts)}`);
   return true;
@@ -376,8 +381,9 @@ function trainingTab(){
     <p class="hint">${arch?`You're a <b>${arch.n}</b>. ${arch.d}`:"Pick an archetype. It shapes how you grow and gives you a perk in matchday moments. You can change it once a season."}</p>
     <div class="archs">${Object.entries(ARCHETYPES).filter(([k])=>gk ? k==="sweeper" : k!=="sweeper").map(([k,a])=>`<button class="arch ${S.arch===k?"on":""}" type="button" data-act="arch" data-k="${k}" ${S.archSeason===S.season&&S.arch!==k?"disabled":""}><b>${a.n}</b><span>${a.perk}</span></button>`).join("")}</div>
     <h3>Goal celebration</h3>
-    <div class="chips">${[["arms","Arms out"],["slide","Knee slide"],["fist","Fist pump"]].map(([k,l])=>`<button class="chip ${(S.celeb||"arms")===k?"on":""}" type="button" data-act="celeb" data-k="${k}">${l}</button>`).join("")}</div>
-  </section>`;
+    <div class="chips">${[["arms","Dance"],["slide","Knee slide"],["fist","Fist pump"]].map(([k,l])=>`<button class="chip ${(S.celeb||"arms")===k?"on":""}" type="button" data-act="celeb" data-k="${k}">${l}</button>`).join("")}</div>
+  </section>
+  ${playerExtrasPanel()}`;
 }
 function sparkline(vals){ const w = 260, h = 54, mn = Math.min(...vals)-2, mx = Math.max(...vals)+2, x = i => 6 + i*(w-12)/Math.max(1, vals.length-1), y = v => h-6 - (v-mn)/(mx-mn)*(h-12);
   return `<svg class="spark" viewBox="0 0 ${w} ${h}" role="img" aria-label="Overall rating by season: ${vals.join(", ")}"><path d="${vals.map((v,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1)).join("")}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>${vals.map((v,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3" fill="var(--accent)"/>`).join("")}<text x="${w-4}" y="12" text-anchor="end" font-size="11" fill="currentColor">${vals[vals.length-1]}</text></svg>`; }
@@ -411,6 +417,7 @@ async function runArena(id, daily){
   G3.close();
   if (sc==null){ render(); return; }
   const a = arenaLoad(); const prev = a.best[id]||0; if (sc > prev) a.best[id] = sc;
+  lbSubmit(id, sc, daily);
   if (daily){ a.daily[todayStr()] = Math.max(a.daily[todayStr()]||0, sc); a.streak = a.lastDaily === yesterday() ? (a.streak||0)+1 : a.lastDaily===todayStr() ? (a.streak||1) : 1; a.lastDaily = todayStr(); }
   arenaSave(a);
   const st = starsFor(c, sc);
@@ -431,7 +438,9 @@ function arenaPanel(standalone){
     </div>
     <div class="arena-grid">${ARENA.map(c=>{ const b = a.best[c.id]||0, st = starsFor(c, b); return `<button class="ach" type="button" data-act="arena" data-k="${c.id}">
       <span class="ach-st" aria-label="${st} of 3 stars">${"★".repeat(st)}<i>${"★".repeat(3-st)}</i></span><b>${esc(c.n)}</b><span>${esc(c.d)}</span><em>${b?`Best: ${b} ${c.unit}`:"Not played yet"}</em></button>`; }).join("")}</div>
-    <p class="hint" style="margin-top:10px">Arena scores are kept on this device.</p>
+    <h3>Two players</h3><div class="two"><div class="pnp"><h3>Pass and play</h3><p class="hint">One phone, two players. The keeper picks a dive in secret, then the shooter shoots. Five each, then sudden death.</p><button class="btn primary" type="button" data-act="pnp">Start a shootout</button></div>${duelPanel()}</div>
+    ${lbPanel()}
+    <p class="hint" style="margin-top:10px">Your bests are also kept on this device.</p>
   </section>`;
 }
 
@@ -444,11 +453,12 @@ function renderHub(){
     <div class="row"><button class="btn primary" type="button" data-act="mode-go" data-k="${m}">${s?"Continue":"Start"}</button>${s?`<button class="btn small" type="button" data-act="mode-new" data-k="${m}">New</button>`:""}</div></div></article>`; };
   $("#app").innerHTML = `${flash?`<p class="ref" role="status" style="margin:0 0 18px">${esc(flash)}</p>`:""}
   <section class="hub">
-    <div class="hub-head"><div class="md-kick">Version ${VERSION} · The Floodlights Update</div><h2>Choose your path through the pyramid</h2><p class="hint">Three careers, one living football world. Each mode keeps its own save, so you can run all three.</p></div>
+    <div class="hub-head"><div class="md-kick">Version ${VERSION} · The Floodlights Update</div><h2>Choose your path through the pyramid</h2><p class="hint">Four careers, one living football world. Each mode keeps its own save, so you can run all three.</p></div>
     <div class="modes">
       ${card("player","Player Career","Create a player and live every season: play the big moments in 3D, train your ratings, earn transfers and chase the Ballon d'Or.", artPlayer())}
       ${card("manager","Manager Career","Take the dugout. Pick the formation and the style, make the calls at half-time, work the transfer market and survive the board.", artManager())}
       ${card("dof","Director of Football","Run the club from upstairs. Hire and sack managers, build the squad, invest in the academy and balance the books.", artDof())}
+      ${card("owner","Club Owner","Buy a club. Set ticket prices, build stands, take on investors, back or sack your manager, and keep the bank happy.", artOwner())}
     </div>
   </section>
   ${arenaPanel(true)}
@@ -460,12 +470,15 @@ function renderHub(){
       <li><b>The Arena.</b> Ten skill challenges with stars, personal bests and a daily challenge.</li>
       <li><b>Manager Career and Director of Football.</b> Squads, tactics, live matches with touchline decisions, transfer windows, contracts, the board and a moving manager market.</li>
       <li><b>On your phone.</b> Install it from a link and play offline.</li>
+      <li><b>3.1: motion-captured players</b> with team kits, bloom lighting, instant replays, commentary (spoken in the Claude desktop app) and keyboard controls.</li>
+      <li><b>3.1: Club Owner mode</b>, online leaderboards, pass-and-play and live two-device shootouts, press conferences and a fan feed, agents, sponsors, boots, a career-long rival, training plans, set pieces, penalty calls in 3D and two-legged European ties.</li>
     </ul>
   </section>`;
   flash = "";
 }
 const artPlayer = () => `<svg viewBox="0 0 200 120" aria-hidden="true"><rect width="200" height="120" fill="#0a1613"/><circle cx="40" cy="12" r="30" fill="#F5C542" opacity=".25"/><circle cx="160" cy="12" r="30" fill="#2DD4BF" opacity=".2"/><path d="M0 120 L30 70 H170 L200 120Z" fill="#164F2B"/><path d="M100 70V120" stroke="#fff" stroke-opacity=".3"/><g transform="translate(92 30)"><circle cx="8" cy="6" r="6" fill="#D9A37A"/><path d="M0 16h16l2 22H-2z" fill="#C8102E"/><path d="M2 38l-4 22M14 38l8 18" stroke="#111" stroke-width="5" stroke-linecap="round"/></g><circle cx="122" cy="86" r="5" fill="#fff"/></svg>`;
 const artManager = () => `<svg viewBox="0 0 200 120" aria-hidden="true"><rect width="200" height="120" fill="#0b1124"/><rect x="20" y="20" width="160" height="80" rx="6" fill="#123b26" stroke="#fff" stroke-opacity=".4"/><path d="M100 20v80" stroke="#fff" stroke-opacity=".4"/>${[[50,40],[50,60],[50,80],[75,30],[75,60],[75,90],[120,45],[120,75],[150,60]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="#F5C542"/>`).join("")}<path d="M75 60 Q100 40 120 45" stroke="#7AA2FF" stroke-width="2" fill="none" stroke-dasharray="3 3"/></svg>`;
+const artOwner = () => `<svg viewBox="0 0 200 120" aria-hidden="true"><rect width="200" height="120" fill="#1a1208"/><path d="M20 96 L40 50 H160 L180 96Z" fill="#3b2a12"/><path d="M40 50 Q100 28 160 50" fill="none" stroke="#F5C542" stroke-width="3"/>${[50,70,90,110,130,150].map(x=>`<rect x="${x-5}" y="58" width="10" height="26" fill="#F5C542" opacity=".75"/>`).join("")}<path d="M30 96h140" stroke="#164F2B" stroke-width="8"/><circle cx="172" cy="24" r="12" fill="#F5C542"/><text x="172" y="29" text-anchor="middle" font-size="13" font-family="sans-serif" fill="#1a1208">£</text></svg>`;
 const artDof = () => `<svg viewBox="0 0 200 120" aria-hidden="true"><rect width="200" height="120" fill="#14101f"/><rect x="24" y="64" width="18" height="36" fill="#7AA2FF"/><rect x="52" y="50" width="18" height="50" fill="#7AA2FF"/><rect x="80" y="40" width="18" height="60" fill="#F5C542"/><rect x="108" y="30" width="18" height="70" fill="#F5C542"/><path d="M24 58 L60 44 L90 36 L118 22 L170 14" stroke="#3DDC97" stroke-width="3" fill="none"/><circle cx="160" cy="72" r="18" fill="none" stroke="#fff" stroke-opacity=".5"/><text x="160" y="78" text-anchor="middle" font-size="16" fill="#fff" font-family="sans-serif">€</text></svg>`;
 
 /* ================= EVENTS ================= */

@@ -728,6 +728,40 @@ td.acts{white-space:nowrap}td.acts .btn{margin:1px}
   table.sq.stack td:nth-child(10)::before{content:"Goals"}table.sq.stack td:nth-child(11)::before{content:"Assists"}table.sq.stack td:nth-child(12)::before{content:"Avg rating"}table.sq.stack td:nth-child(13)::before{content:"Status"}
   table.mk.stack td:nth-child(2)::before{content:"Pos"}table.mk.stack td:nth-child(3)::before{content:"Age"}table.mk.stack td:nth-child(4)::before{content:"OVR"}table.mk.stack td:nth-child(5)::before{content:"Potential"}table.mk.stack td:nth-child(6)::before{content:"Club"}table.mk.stack td:nth-child(7)::before{content:"Asking"}
 }
+.g3-comm{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 70px);max-width:min(70vw,420px);padding:8px 12px;border-radius:12px;background:rgba(5,10,14,.7);border-left:4px solid #F5C542;font:600 15px var(--f-body);opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s}
+.g3-comm.on{opacity:1;transform:none}
+.g3-comm::before{content:"Commentary";display:block;font:700 11px var(--f-label);letter-spacing:.08em;color:#F5C542}
+.g3-voice[data-on="0"]{opacity:.5}
+.g3.g3-replay::after{content:"REPLAY";position:absolute;top:max(64px,calc(env(safe-area-inset-top) + 56px));right:16px;font:900 22px var(--f-display);letter-spacing:.12em;color:#fff;padding:4px 12px;border-radius:8px;background:#b91c1c;box-shadow:0 0 20px rgba(185,28,28,.7)}
+.g3.g3-replay .g3-c{filter:saturate(.85) contrast(1.05)}
+/* ---- 3.1 panels ---- */
+.lbgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.pnp,.duel{padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--surface-2);display:grid;gap:8px;align-content:start}
+.pnp h3,.duel h3{margin:0}
+.duel-sc{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.duel-sc>div{display:grid;gap:4px;padding:8px;border-radius:10px;background:var(--panel)}
+.duel-sc b{font-family:var(--f-display);font-size:28px}
+.pens{display:flex;gap:5px}.pd{width:16px;height:16px;border-radius:50%;border:2px solid var(--line)}.pd.g{background:var(--up);border-color:var(--up)}.pd.m{background:var(--down);border-color:var(--down)}
+.presser{border-color:var(--accent)}
+.answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.ans{display:grid;gap:2px;text-align:left;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font:inherit;cursor:pointer;min-height:44px}
+.ans b{font-family:var(--f-display);font-size:19px}.ans span{font-size:13px;color:var(--muted)}
+.ans:hover,.ans:focus-visible{border-color:var(--accent)}
+.meters2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
+.feed{display:grid;gap:6px}
+.post{padding:9px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+.post b{font-family:var(--f-label);font-size:13px;color:var(--euro)}.post p{margin:2px 0 0;font-size:14px}
+.post.pos{border-left:4px solid var(--up)}.post.neg{border-left:4px solid var(--down)}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.sw{display:grid;justify-items:center;gap:4px;min-width:64px;padding:8px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font:600 12px var(--f-label);cursor:pointer}
+.sw::before{content:"";width:34px;height:16px;border-radius:4px 10px 10px 4px;background:var(--c);border:1px solid rgba(0,0,0,.25)}
+.sw.on{border-color:var(--accent);box-shadow:0 0 16px -6px var(--accent)}.sw[disabled]{opacity:.35;cursor:not-allowed}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vs>div{display:grid;gap:4px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+.vs b{font-family:var(--f-display);font-size:22px}.vs span{display:flex;justify-content:space-between;font-size:14px;color:var(--muted)}.vs i{font-style:normal;font-weight:700;color:var(--ink)}
+.vs i.up-t{color:var(--up)}.vs i.down-t{color:var(--down)}
+table.plans select{font-size:14px;padding:6px 8px}
 
 </style>
 
@@ -735,7 +769,7 @@ td.acts{white-space:nowrap}td.acts .btn{margin:1px}
   <div class="band-in">
     <div>
       <h1>English Footballing Pyramid</h1>
-      <div class="sub">Player · Manager · Director of Football · Version 3.0</div>
+      <div class="sub">Player · Manager · Director of Football · Owner · Version 3.1</div>
       <div class="cloud" id="cloudStatus" data-state="checking" role="status">Checking your account…</div>
     </div>
     <div class="band-right" id="bandRight"></div>
@@ -3594,7 +3628,7 @@ function renderCareer(){
   S.notes ||= []; S.notesSeen ??= 0;
   const unread = S.notes.length - S.notesSeen;
   if (!["season","inbox","stats","club","cabinet","legacy","train","arena"].includes(tab)) tab = {review:"inbox", leagues:"club", career:"stats"}[tab] || "season";
-  const tabs = [["season","Season","Season"],["train","Training","Train"],["arena","Arena","Arena"],["inbox","Inbox","Inbox"],["stats","Statistics","Stats"],["club","Club & leagues","Club"],["cabinet","Trophies & legacy","Legacy"]];
+  const tabs = [["season","Season","Season"],["train","Training & you","You"],["arena","Arena","Arena"],["inbox","Inbox","Inbox"],["stats","Statistics","Stats"],["club","Club & leagues","Club"],["cabinet","Trophies & legacy","Legacy"]];
   const body = tab==="season" ? action : tab==="inbox" ? inboxPanel() : tab==="stats" ? statsTab() + intlPanel() + careerPanels() : tab==="club" ? clubPanel() + leaguesTab() : tab==="train" ? trainingTab() : tab==="arena" ? arenaPanel() : tab==="legacy" ? boardPanel() : cabinetPanel() + boardPanel();
   if (tab==="inbox" && unread>0){ setTimeout(()=>{ S.notesSeen = S.notes.length; save(); }, 0); }
   $("#app").innerHTML = `
@@ -3748,7 +3782,7 @@ function normalize(){
   if (S && !S.loyalty){ S.loyalty = {}; (S.history||[]).forEach(h=>{ if (!h.loan) S.loyalty[h.club] = Math.min(100, (S.loyalty[h.club]||0) + ((h.score||.6)>.75?12:(h.score||.6)>.5?8:3)); }); }
   if (S) S.newing = false;
   if (S && S.player && S.phase!=="retired" && !(S.notes||[]).some(n=>n.ask && n.ask.id===`fr-${seasonLabel(S.season)}`)) scheduleIntl();
-  if (S && S.player){ initAttr(); devTick(); window.G3_CELEB = S.celeb; }
+  if (S && S.player){ initAttr(); devTick(); careerExtrasInit(); window.G3_CELEB = S.celeb; }
 }
 function start(data){
   if (data && data.S) S = data.S; else load();
@@ -3759,7 +3793,8 @@ function start(data){
   cloudInit();
 }
 </script>
-<script>window.G3_LOCAL = "vendor/three.min.js";
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
+<script>window.G3_LOCAL = "vendor/three.min.js"; window.G3_ESM = true; window.G3_ASSETS = "assets/";
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 <script>
 /* =====================================================================
@@ -3780,12 +3815,26 @@ const G3 = (()=>{
   const tmpV = () => new T.Vector3();
   const store = (()=>{ try{ return JSON.parse(localStorage.getItem("efp-3d")||"{}"); }catch(e){ return {}; } })();
   if (store.quality) quality = store.quality; if (store.muted) muted = true;
-  const persist = () => { try{ localStorage.setItem("efp-3d", JSON.stringify({quality, muted})); }catch(e){} };
+  let voice = !!store.voice, TTS = null;
+  const persist = () => { try{ localStorage.setItem("efp-3d", JSON.stringify({quality, muted, voice})); }catch(e){} };
 
   /* ---------- loading ---------- */
+  let ADD = null;                // addons: GLTFLoader, SkeletonUtils, post-processing
   function loadThree(onProgress){
-    if (window.THREE) { T = window.THREE; return Promise.resolve(); }
+    if (T) return Promise.resolve();
     if (loading) return loading;
+    // preferred path: ES modules through the page's import map (three + addons, same instance)
+    if (window.G3_ESM && HTMLScriptElement.supports && HTMLScriptElement.supports("importmap")){
+      loading = (async()=>{
+        onProgress && onProgress(.15);
+        const three = await import("three"); T = three; onProgress && onProgress(.45);
+        const [gl, su, ec, rp, ub, op] = await Promise.all(["loaders/GLTFLoader.js","utils/SkeletonUtils.js","postprocessing/EffectComposer.js","postprocessing/RenderPass.js","postprocessing/UnrealBloomPass.js","postprocessing/OutputPass.js"].map(f=>import("three/addons/"+f).catch(()=>null)));
+        ADD = {GLTFLoader:gl&&gl.GLTFLoader, SU:su, EffectComposer:ec&&ec.EffectComposer, RenderPass:rp&&rp.RenderPass, UnrealBloomPass:ub&&ub.UnrealBloomPass, OutputPass:op&&op.OutputPass};
+        onProgress && onProgress(.8);
+      })().catch(e=>{ loading = null; T = null; window.G3_ESM = false; return loadThree(onProgress); });
+      return loading;
+    }
+    if (window.THREE) { T = window.THREE; return Promise.resolve(); }
     loading = new Promise((res, rej)=>{
       const src = window.G3_LOCAL || CDN;
       // fetch with progress when allowed, otherwise a plain script tag
@@ -3821,12 +3870,14 @@ const G3 = (()=>{
           <div class="g3-tools">
             <button class="g3-btn g3-q" type="button" title="Graphics quality">HD</button>
             <button class="g3-btn g3-snd" type="button" aria-label="Sound on or off">🔊</button>
+            <button class="g3-btn g3-voice" type="button" aria-label="Spoken commentary" hidden>🎙</button>
             <button class="g3-btn g3-x" type="button" aria-label="Close">✕</button>
           </div>
         </div>
         <div class="g3-banner" aria-live="assertive"></div>
         <div class="g3-ring" hidden><i></i></div>
         <div class="g3-bar" hidden><span></span><em></em></div>
+        <div class="g3-comm" aria-live="polite"></div>
         <div class="g3-tip"></div>
         <div class="g3-power" hidden><span></span></div>
       </div>
@@ -3840,6 +3891,7 @@ const G3 = (()=>{
     ui.qbtn.onclick = () => { quality = quality==="high" ? "low" : "high"; persist(); applyQuality(); };
     ui.sbtn.onclick = () => { muted = !muted; persist(); ui.sbtn.textContent = muted ? "🔇" : "🔊"; if (audio) audio.master.gain.value = muted ? 0 : .9; };
     ui.sbtn.textContent = muted ? "🔇" : "🔊"; ui.qbtn.textContent = quality==="high" ? "HD" : "SD";
+    ui.comm = q(".g3-comm"); ui.vbtn = q(".g3-voice"); ui.vbtn.onclick = () => { voice = !voice; persist(); ui.vbtn.dataset.on = voice ? "1" : "0"; if (!voice && TTS) try{ TTS.stop(); }catch(e){} };
     // input
     const cv = ui.canvas;
     const pt = e => { const r = cv.getBoundingClientRect(); return {x:e.clientX - r.left, y:e.clientY - r.top, t:performance.now()}; };
@@ -3847,7 +3899,8 @@ const G3 = (()=>{
     cv.addEventListener("pointermove", e=>{ if (!swipe) return; const p = pt(e); swipe.pts.push(p); trail.push(p); if (trail.length>40) trail.shift(); game && game.onMove && game.onMove(swipe); });
     const up = e => { if (!swipe) return; const p = pt(e); swipe.pts.push(p); const s = swipe; swipe = null; game && game.onUp && game.onUp(analyseSwipe(s)); };
     cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", ()=>{ swipe = null; });
-    el.addEventListener("keydown", e=>{ if (e.key==="Escape") abort(); if ((e.key===" "||e.key==="Enter") && game && game.onKey) { e.preventDefault(); game.onKey(e.key); } });
+    el.addEventListener("keydown", e=>{ if (e.key==="Escape") return abort(); if (!ui.card.hidden) return; if (game && game.onKeyDown && /^(Arrow|\s$| |a|A|d|D|q|Q|e|E)/.test(e.key)){ e.preventDefault(); if (!e.repeat || e.key.startsWith("Arrow")) game.onKeyDown(e.key); ensureAudio(); } });
+    el.addEventListener("keyup", e=>{ if (game && game.onKeyUp){ e.preventDefault(); game.onKeyUp(e.key); } });
     window.addEventListener("resize", resize);
     return ui;
   }
@@ -3983,6 +4036,7 @@ const G3 = (()=>{
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
     scene = new T.Scene(); camera = new T.PerspectiveCamera(50, 1, .1, 900); clock = new T.Clock();
     buildWorld(); applyQuality(); resize(); built = true;
+    try{ if (ADD && ADD.EffectComposer && ADD.UnrealBloomPass){ const c = new ADD.EffectComposer(renderer); c.addPass(new ADD.RenderPass(scene, camera)); const b = new ADD.UnrealBloomPass(new T.Vector2(512, 512), .55, .45, .86); c.addPass(b); if (ADD.OutputPass) c.addPass(new ADD.OutputPass()); W.composer = c; W.bloom = b; resize(); } }catch(e){ W.composer = null; }
   }
   function applyQuality(){
     if (!renderer) return;
@@ -3996,7 +4050,7 @@ const G3 = (()=>{
   function resize(){
     if (!renderer || !ui || ui.el.hidden) return;
     const w = ui.el.clientWidth, h = ui.el.clientHeight;
-    renderer.setSize(w, h, false); camera.aspect = w/h; camera.fov = w/h < .8 ? 62 : 50; camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false); if (W.composer){ W.composer.setPixelRatio(renderer.getPixelRatio()); W.composer.setSize(w, h); } camera.aspect = w/h; camera.fov = w/h < .8 ? 62 : 50; camera.updateProjectionMatrix();
     ui.trail.width = w; ui.trail.height = h;
   }
 
@@ -4162,7 +4216,9 @@ const G3 = (()=>{
   /* ---------- people ---------- */
   const SKINS = ["#F1C9A5","#D9A37A","#B57D52","#8A5A3B","#5C3A24"];
   function mat(c, r=.62){ return new T.MeshStandardMaterial({color:new T.Color(c), roughness:r, metalness:0}); }
-  function human(o){
+  function human(o){ if (GLB) try{ return glbHuman(o); }catch(e){ console.warn(e); }
+    return humanPrim(o); }
+  function humanPrim(o){
     const shirt = mat(o.shirt), shorts = mat(o.shorts || "#ffffff"), socks = mat(o.socks || o.shirt), skin = mat(o.skin || pick3(SKINS), .5), boot = mat(o.boot || "#121212", .35), hair = mat(o.hair || "#17130f", .8);
     const glove = o.gk ? mat(o.glove || "#e9f542", .5) : skin;
     const root = new T.Group(), hips = new T.Group(); hips.position.y = .98; root.add(hips);
@@ -4203,6 +4259,7 @@ const G3 = (()=>{
   function clearPeople(){ while (W.people.children.length){ const c = W.people.children[0]; W.people.remove(c); c.traverse(o=>{ if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map && o.material.map.isCanvasTexture) o.material.map.dispose(); }); } }
   // procedural animation
   function animate(H, dt){
+    if (H.glb) return glbAnimate(H, dt);
     H.t += dt; const L = H.limbs.L, R = H.limbs.R; let s = H.state;
     const set = (g, x=0, y=0, z=0) => g.rotation.set(x, y, z);
     H.hips.position.y = .98; H.hips.rotation.set(0,0,0); H.chest.rotation.set(0,0,0); H.root.rotation.z = 0; H.root.rotation.x = 0;
@@ -4388,7 +4445,7 @@ const G3 = (()=>{
     (game && game.humans || []).forEach(h=>animate(h, sdt));
     updateCam(dt); drawTrail();
     if (audio && game) audio.crowd.gain.value += (((game.excite||.18)*.5 + .1) - audio.crowd.gain.value)*Math.min(1, dt*2);
-    renderer.render(scene, camera);
+    if (W.composer && quality==="high") W.composer.render(); else renderer.render(scene, camera);
   }
 
   /* ---------- open / close ---------- */
@@ -4399,6 +4456,8 @@ const G3 = (()=>{
       try{ await loadThree(p=>bar.style.width = (p*100).toFixed(0)+"%"); }catch(e){ u.load.querySelector(".g3-load-t").textContent = "The 3D engine couldn't load. Check your connection and try again."; await new Promise(r=>setTimeout(r, 2200)); close(); throw e; }
       bar.style.width = "100%"; }
     if (!built){ u.load.hidden = false; u.load.querySelector(".g3-load-t").textContent = "Building the stadium…"; await new Promise(r=>setTimeout(r, 30)); try{ init(); }catch(e){ u.load.querySelector(".g3-load-t").textContent = "3D isn't supported on this device."; await new Promise(r=>setTimeout(r, 2200)); close(); throw e; } }
+    if (!glbTried){ u.load.hidden = false; u.load.querySelector(".g3-load-t").textContent = "Warming up the players…"; await loadGLB(); }
+    if (TTS && ui.vbtn){ ui.vbtn.hidden = false; ui.vbtn.dataset.on = voice ? "1" : "0"; }
     u.load.hidden = true; resize();
     paintCrowd(theme.c1 || "#1D6537", theme.c2 || "#ffffff", theme.awayC1);
     if (!running){ running = true; clock.getDelta(); loop(); }
@@ -4426,7 +4485,7 @@ const G3 = (()=>{
     BF.inNet = null; BF.hitPost = false;
   }
   function makeMe(spec, x, z){
-    const th = spec.theme || {}, me = human({...kitFor(th), skin:spec.skin, hair:spec.hair, number:spec.number, name:spec.surname, gk:spec.gkMe});
+    const th = spec.theme || {}, me = human({...kitFor(th), skin:spec.skin, hair:spec.hair, number:spec.number, name:spec.surname, gk:spec.gkMe, boot:spec.boot, sleeves:spec.sleeves});
     me.root.position.set(x, 0, z); return me;
   }
   function makeKeeper(spec, defendingAway=true){ const k = human({...keeperKit(spec.theme||{}, defendingAway), skin:pick3(SKINS)}); k.root.position.set(0, 0, GZ + .4); k.face = 0; k.state = "ready"; return k; }
@@ -4436,11 +4495,11 @@ const G3 = (()=>{
     const reach = .95 + skill*.35, speed = 4.6 + skill*3.2, react = opts.guess ? 0 : (.34 - skill*.18) + (opts.screened ? .12 : 0);
     const kx = K.root.position.x, ky = 1.05, dx = target.x - kx, dy = Math.max(0, target.y - ky), d = Math.hypot(dx, dy*1.15);
     const avail = Math.max(0, flight - react), cover = reach + speed*avail;
-    let save = d <= cover && Math.abs(target.x) < GW + .3 && target.y < GH + .25;
+    const margin = cover - d; let save = Math.abs(target.x) < GW + .3 && target.y < GH + .25 && Math.random() < 1/(1 + Math.exp(-margin*2.6)) * (.78 + skill*.2);
     // a guessing penalty keeper commits early: right side or nothing
     if (opts.guess){ save = Math.sign(target.x || .001) === opts.guess.dir && Math.abs(target.x - opts.guess.x) < reach + 1.1 && target.y < 2.2 + skill*.15 ? Math.random() < .72 + skill*.2 : Math.abs(target.x) < .8 && target.y < 1.7 && opts.guess.dir===0; }
     const corner = Math.abs(target.x) > GW - .55 && (target.y > GH - .5 || target.y < .45);
-    if (save && corner) save = Math.random() < .35 + skill*.25;
+    if (save && corner) save = Math.random() < .3 + skill*.25;
     return {save, react, reachX: kx + Math.sign(dx)*Math.min(Math.abs(dx), cover*.95), reachY: Math.min(GH, ky + Math.min(dy, cover*.7))};
   }
   function diveKeeper(K, tx, ty, react, flight){
@@ -4481,20 +4540,34 @@ const G3 = (()=>{
       if (spec.timer){ ui.bar.hidden = false; }
       const aimTarget = (sw) => {
         const bs = toScreen(W.ball.position), gs = toScreen(new T.Vector3(0, GH*.55, GZ));
-        const gain = clamp(Math.abs(gs.y - bs.y) / Math.max(60, ui.canvas.clientHeight*.26), 1, 6);
+        const gain = clamp(Math.abs(gs.y - bs.y) / Math.max(60, ui.canvas.clientHeight*.3), 1, 3.4);
         const ex = bs.x + (sw.b.x - sw.a.x)*gain, ey = bs.y + (sw.b.y - sw.a.y)*gain;
         const hit = screenRayToPlaneZ(ex, ey, GZ); return hit;
       };
       G.onMove = s => { if (!swipeOK || phase!=="aim") return; const a = analyseSwipe(s); if (a.len < 15) return; const t = aimTarget(a); if (!t) return; W.reticle.visible = true; W.reticle.position.set(clamp(t.x,-6,6), clamp(t.y, .1, 3.6), GZ + .05); };
+      // keyboard: arrows aim, A/D curl, hold Space for power
+      const kb = {x:0, y:1.1, curl:0, t0:0};
+      const kbShow = () => { W.reticle.visible = true; W.reticle.position.set(kb.x, kb.y, GZ + .05); tip(`Aim with the arrows${spec.cross?"":", A and D to curl"}${kb.curl?` (curl ${kb.curl>0?"right":"left"})`:""}, hold <b>Space</b> and release to shoot`); };
+      G.onKeyDown = key => { if (phase!=="aim") return;
+        if (key==="ArrowLeft") kb.x = Math.max(-GW-.4, kb.x - .3); if (key==="ArrowRight") kb.x = Math.min(GW+.4, kb.x + .3);
+        if (key==="ArrowUp") kb.y = Math.min(GH+.4, kb.y + .25); if (key==="ArrowDown") kb.y = Math.max(.15, kb.y - .25);
+        if (key==="a"||key==="A") kb.curl = Math.max(-2, kb.curl - 1); if (key==="d"||key==="D") kb.curl = Math.min(2, kb.curl + 1);
+        if (key===" " && !kb.t0){ kb.t0 = performance.now(); ui.power.hidden = false; }
+        kbShow(); };
+      G.onKeyUp = key => { if (key!==" " || !kb.t0 || phase!=="aim") return; const held = (performance.now() - kb.t0)/1000; kb.t0 = 0;
+        shoot(new T.Vector3(kb.x, kb.y, GZ), clamp(held/.9*1.15, .25, 1.5), kb.curl*.07); };
+      G.kbTick = () => { if (kb.t0){ const held = (performance.now() - kb.t0)/1000; ui.power.querySelector("span").style.width = Math.min(100, held/.9*1.15/1.4*100)+"%"; ui.power.dataset.hot = held/.9*1.15 > 1.1 ? "1" : "0"; } };
       G.onUp = sw => {
         W.reticle.visible = false;
         if (phase!=="aim" || sw.len < 18 || sw.dy > -8) return;
         let tgt = aimTarget(sw); if (!tgt) return;
+        shoot(tgt, clamp(sw.speed / 2.4, .2, 1.6), sw.bend);
+      };
+      function shoot(tgt, pw, bend){
+        W.reticle.visible = false;
         // timing for first-time strikes
         let timing = 1;
         if (incoming){ const k = crossT / incoming.t; timing = 1 - Math.min(1, Math.abs(k - .86)/.2); if (timing <= 0){ banner(k < .86 ? "Too early" : "Too late", "bad", 900); finishShot({miss:true, why: k<.86?"early":"late"}); phase = "done"; return; } }
-        // power from swipe speed
-        const pw = clamp(sw.speed / 2.4, .2, 1.6);
         const speed = (spec.header ? 13 : 15) + pw*17 + skill*3;
         // accuracy: skill, power extremes, pressure and timing
         const err = (.12 + (1-skill)*.55 + Math.max(0, pw-1.05)*1.2 + (spec.pressure||0)*.3 + (1-timing)*.9) * (spec.header ? 1.3 : 1);
@@ -4502,12 +4575,12 @@ const G3 = (()=>{
         tgt.y = Math.max(BALL_R, tgt.y); tgt.z = GZ;
         const from = W.ball.position.clone(), dist = from.distanceTo(tgt), flight = dist / speed;
         G.final = tgt.clone();
-        let curve = clamp(sw.bend * 26, -4.5, 4.5) * (spec.header ? .2 : 1) * (.5 + skill*.6);
+        let curve = clamp(bend * 26, -4.5, 4.5) * (spec.header ? .2 : 1) * (.5 + skill*.6);
         let arc = Math.max(0, (tgt.y - from.y) < 1.4 ? .25 + dist*.012 : .15) + (spec.chip ? 0 : 0);
         // chip: a slow, high swipe
         const chip = spec.chipAllowed && pw < .55 && tgt.y > 1.2; if (chip){ arc = 2.2 + dist*.05; }
         // keeper decision
-        const guess = spec.penalty ? {dir: Math.random() < .17 ? 0 : (Math.random()<.5?-1:1), x:0} : null; if (guess) guess.x = guess.dir*2.2;
+        const guess = spec.keeperGuess ? {dir:spec.keeperGuess.dir, x:spec.keeperGuess.dir*2.2, h:spec.keeperGuess.h} : spec.penalty ? {dir: Math.random() < .17 ? 0 : (Math.random()<.5?-1:1), x:0} : null; if (guess && !spec.keeperGuess) guess.x = guess.dir*2.2;
         const plan = keeperPlan(K, tgt, chip ? flight*1.6 : flight, kSkill * (chip ? .5 : 1) * (spec.oneVone ? .9 : 1), {guess, screened: !!spec.wall});
         if (spec.noKeeper) plan.save = false;
         // wall and defender blocks
@@ -4517,7 +4590,9 @@ const G3 = (()=>{
         // kick
         me.state = incoming ? (spec.header ? "header" : "volley") : "kick"; me.t = 0; me.foot = spec.foot || "R"; me.kickDur = .35;
         wall.forEach(h=>{ h.state = "jump"; h.t = 0; });
-        sfx("kick", .6 + pw*.4); phase = "flight"; tip(""); G.excite = .5;
+        phase = "flight"; tip(""); G.excite = .5; rec.length = 0; G.recording = true;
+        setTimeout(()=>{ if (!running || game!==G) return; sfx("kick", .6 + pw*.4); strike(); }, (incoming ? 40 : 190)/slow);
+        function strike(){
         const onTarget = Math.abs(tgt.x) < GW - .05 && tgt.y < GH - .05;
         if (!plan.save || blocked || !onTarget) { if (K.state==="ready") diveKeeper(K, guess ? guess.x : (onTarget ? plan.reachX : clamp(tgt.x, -GW, GW)*.6), onTarget ? plan.reachY*.7 : 1, plan.react, flight); }
         else diveKeeper(K, tgt.x, tgt.y, plan.react, flight);
@@ -4529,9 +4604,14 @@ const G3 = (()=>{
         ui.power.hidden = false; ui.power.querySelector("span").style.width = Math.min(100, pw/1.4*100)+"%"; ui.power.dataset.hot = pw > 1.1 ? "1" : "0";
         setTimeout(()=>ui.power.hidden = true, 900);
         camTo(new T.Vector3(from.x*.7 + 1, 3.1, from.z + 5.5), new T.Vector3(tgt.x*.5, 1.1, GZ), 1.4);
-      };
+        }
+      }
+      const rec = [];
       function finishShot(r){ if (result) return; result = r; endT = 0; }
       G.update = (dt, rdt) => {
+        if (G.kbTick) G.kbTick();
+        if (G.recording && rec.length < 400) rec.push({b:W.ball.position.clone(), h:humans.map(h=>[h.root.position.clone(), h.root.rotation.z, h.face])});
+        if (G.replay){ G.replay.t += rdt*.5; const i = Math.min(rec.length-1, Math.floor(G.replay.t*60)); const f = rec[i]; if (f){ W.ball.position.copy(f.b); humans.forEach((h,j)=>{ h.root.position.copy(f.h[j][0]); h.root.rotation.z = f.h[j][1]; h.face = f.h[j][2]; }); } if (i >= rec.length-1 && !G.replay.done){ G.replay.done = true; ui.el.classList.remove("g3-replay"); G.replay.cb(); } return; }
         if (spec.timer && phase==="aim"){ tLeft -= rdt; ui.bar.querySelector("span").style.width = Math.max(0, tLeft/spec.timer*100) + "%"; ui.bar.querySelector("em").textContent = spec.timerLabel || "Defender closing in";
           defs.forEach(h=>{ if (!h.chase) return; h.state = "run"; const to = W.ball.position; const d = new T.Vector3(to.x - h.root.position.x, 0, to.z - h.root.position.z); const L = d.length(); if (L > .8){ h.root.position.addScaledVector(d.normalize(), rdt*5.2); faceTo(h, to.x, to.z); } });
           if (tLeft <= 0){ phase = "done"; ui.bar.hidden = true; const h = defs[0]; if (h){ h.state = "slide"; h.t = 0; } banner("Tackled!", "bad"); BF.mode = "free"; BF.v.set(4, .5, 3); finishShot({tackled:true}); } }
@@ -4548,23 +4628,26 @@ const G3 = (()=>{
           const scored = BF.inNet && !result.saved && !result.blocked;
           if (!result.decided && (scored || endT > 1.9 || (BF.mode==="free" && W.ball.position.z < GZ - 1 && !BF.inNet) )){
             result.decided = true; const goal = !!(BF.inNet && !result.saved && !result.blocked);
-            if (goal){ result.goal = true; celebrateGoal(me, th); }
-            else if (!result.saved && !result.blocked && !result.tackled && !result.miss){ banner(BF.hitPost ? "Off the woodwork!" : "Wide!", "bad"); sfx("groan"); }
+            if (goal){ result.goal = true; G.recording = false; say(line("goal", spec)); 
+              if (!spec.quickGoal && rec.length > 20){ celebrateGoal(me, th, true); setTimeout(()=>{ if (game!==G) return; BF.mode = "held"; G.replay = {t:0, cb:()=>{ BF.mode = "free"; celebrateGoal(me, th); }}; ui.el.classList.add("g3-replay"); const f = G.final || new T.Vector3(0,1,GZ); camSnap(new T.Vector3(f.x > 0 ? -3.4 : 3.4, .9, GZ - 1.2), new T.Vector3(W.ball.position.x, 1, GZ + 6)); camTo(new T.Vector3(f.x > 0 ? -3.2 : 3.2, 1, GZ - 1.4), new T.Vector3(f.x*.5, 1, GZ + 2), 1.5); }, 1300); }
+              else celebrateGoal(me, th); }
+            else if (!result.saved && !result.blocked && !result.tackled && !result.miss){ banner(BF.hitPost ? "Off the woodwork!" : "Wide!", "bad"); sfx("groan"); say(line(BF.hitPost ? "post" : "wide", spec)); }
+            else if (result.saved) say(line("save", spec)); else if (result.blocked) say(line("blocked", spec));
             let hitTarget = null; if (ring && G.final){ const d = Math.hypot(G.final.x - ring.position.x, G.final.y - ring.position.y); hitTarget = d < .4 ? 3 : d < .8 ? 1 : 0; if (hitTarget) banner(hitTarget===3 ? "BULLSEYE +3" : "On target +1", "goal", 1400); }
-            setTimeout(()=>{ const q = result.goal ? 1 : result.saved ? .55 : result.blocked ? .35 : .2; resolve({success:!!result.goal, goal:!!result.goal, quality:q, saved:!!result.saved, post:BF.hitPost, hitTarget, missWhy:result.why}); }, result.goal ? (spec.quickGoal ? 1800 : 3200) : 1600);
+            setTimeout(()=>{ const q = result.goal ? 1 : result.saved ? .55 : result.blocked ? .35 : .2; resolve({success:!!result.goal, goal:!!result.goal, quality:q, saved:!!result.saved, post:BF.hitPost, hitTarget, missWhy:result.why}); }, result.goal ? (spec.quickGoal ? 1800 : rec.length > 20 ? 1300 + rec.length/30*1000 + 2600 : 3200) : 1600);
           }
         }
         if (BF.mode==="path" && !result){ const p = W.ball.position; if (p.z < GZ - .05 && !BF.crossed){ BF.crossed = true; } if (BF.inNet && !result) finishShot({}); }
         if (BF.mode==="free" && !result && phase==="flight"){ finishShot({}); }
       };
-      G.onKey = () => {};
       game = G;
     });
   }
-  function celebrateGoal(me, th){
-    slow = .45; setTimeout(()=>slow = 1, 900); shake = .25; flash(); sfx("roar"); sfx("whistle", .4);
+  function celebrateGoal(me, th, firstHalf){
+    if (firstHalf || !me.celebrated){ slow = .45; setTimeout(()=>slow = 1, 900); shake = .25; flash(); sfx("roar"); sfx("whistle", .4);
     banner(pick3(["GOAL!","WHAT A FINISH!","GOAL!!","SCORES!","TOP BINS!"]), "goal", 2600);
-    game.excite = 1; confetti(0, 3, GZ - 4, [th.c1||"#F5C542", th.c2||"#ffffff", "#F5C542"]);
+    game.excite = 1; confetti(0, 3, GZ - 4, [th.c1||"#F5C542", th.c2||"#ffffff", "#F5C542"]); me.celebrated = true; if (firstHalf) return; }
+    if (navigator.vibrate) try{ navigator.vibrate([60, 40, 120]); }catch(e){}
     setTimeout(()=>{ if (!me) return; me.state = "celebrate"; me.t = 0; me.celeb = (window.G3_CELEB || pick3(["arms","slide","fist"])); me.slideDir = -1; faceTo(me, me.root.position.x*.5, me.root.position.z + 10);
       camTo(new T.Vector3(me.root.position.x + 2.5, 1.7, me.root.position.z - 4.5), new T.Vector3(me.root.position.x, 1.2, me.root.position.z), 2); }, 700);
   }
@@ -4584,6 +4667,8 @@ const G3 = (()=>{
       tip(spec.tip || "Swipe towards a runner to play the pass. Lead them: aim into the space ahead.");
       let phase = "aim", t = 0, result = null, endT = 0, recv = null;
       const G = {humans, excite:.25};
+      let sel = 0; G.onKeyDown = key => { if (phase!=="aim") return; if (key==="ArrowLeft"||key==="ArrowRight"){ sel = (sel + (key==="ArrowLeft"?-1:1) + runners.length) % runners.length; const r = runners[sel].root.position; W.reticle.visible = true; W.reticle.rotation.x = -Math.PI/2; W.reticle.position.set(r.x, .05, r.z - 3); tip("Left and right to pick a runner, <b>Space</b> to play it"); }
+        if (key===" "){ const r = runners[sel].root.position; const lead = r.clone().addScaledVector(runners[sel].vel, .9); const s1 = toScreen(W.ball.position), s2 = toScreen(lead); W.reticle.visible = false; W.reticle.rotation.x = 0; G.onUp({a:{x:s1.x,y:s1.y}, b:{x:s1.x + (s2.x-s1.x)/1.8, y:s1.y + (s2.y-s1.y)/1.8}, len:99, speed:1.9, bend:0, dx:1, dy:-1}); } };
       G.onUp = sw => {
         if (phase!=="aim" || sw.len < 20) return;
         const end = screenRayToGround(sw.b.x + (sw.b.x - sw.a.x)*.8, sw.b.y + (sw.b.y - sw.a.y)*.8); if (!end) return;
@@ -4611,7 +4696,7 @@ const G3 = (()=>{
           diveKeeper(K, tgt.x, tgt.y, .15, fl);
           launch(W.ball.position.clone(), tgt, fl, .3, 0, {spinX:150, onStep:k=>{ if (sv && k > .97 && BF.mode==="path"){ BF.mode = "free"; BF.v.set(3, 2, 6); banner("Saved!", "bad"); sfx("ooh"); finish({chance:true}); } }});
           camTo(new T.Vector3(recv.root.position.x + 5, 3, recv.root.position.z + 6), new T.Vector3(0, 1, GZ), 2);
-          setTimeout(()=>{ if (result) return; if (BF.inNet){ celebrateGoal(recv, th); banner("ASSIST!", "goal", 2600); finish({assist:true}); } else { banner("Chance created", "warn"); sfx("groan"); finish({chance:true}); } }, (fl+.5)*1000/slow);
+          setTimeout(()=>{ if (result) return; if (BF.inNet){ celebrateGoal(recv, th); banner("ASSIST!", "goal", 2600); say(line("assist", spec)); finish({assist:true}); } else { banner("Chance created", "warn"); sfx("groan"); finish({chance:true}); } }, (fl+.5)*1000/slow);
         }, flight*1000/slow + 60);
       };
       function finish(r){ if (result) return; result = r; phase = "done"; setTimeout(()=>resolve({success:!!(r.assist||r.chance), assist:!!r.assist, quality: r.assist?1:r.chance?.6:.15}), r.assist ? 3200 : 1500); }
@@ -4641,13 +4726,14 @@ const G3 = (()=>{
       let idx = 0, phase = "run", result = null, window_ = null, beaten = 0;
       const G = {humans, excite:.25};
       const speed = 6.5 + skill*1.5;
+      G.onKeyDown = key => { const m = {ArrowLeft:[-80,0], ArrowRight:[80,0], ArrowUp:[0,-80]}[key]; if (m) G.onUp({dx:m[0], dy:m[1], len:80}); };
       G.onUp = sw => {
         if (phase!=="run" || !window_) return;
         const d = defs[idx], dirX = Math.abs(sw.dx) > Math.abs(sw.dy) ? Math.sign(sw.dx) : 0, up = sw.dy < -30 && Math.abs(sw.dx) < Math.abs(sw.dy);
         const dist = d.root.position.distanceTo(me.root.position), k = clamp01((dist - 1.6)/3.4), perfect = Math.abs(k - .45) < .22 + skill*.12;
         const right = up ? (Math.random() < .45 + skill*.3) : dirX !== 0 && dirX !== d.lean;
         window_ = null; ringHide();
-        if (perfect && right && Math.random() < .78 + skill*.2 - diff*.15){ beaten++; banner(pick3(["Skinned him!","Nutmeg!","Gone past!","Elastico!"]), "good", 900); sfx("ooh", .6); G.excite = .45; me.side = (me.side||0) + (dirX || 0)*1.6; d.state = "slide"; d.t = 0; d.beaten = true; idx++; slow = .5; setTimeout(()=>slow = 1, 380);
+        if (perfect && right && Math.random() < .78 + skill*.2 - diff*.15){ beaten++; banner(pick3(["Skinned him!","Nutmeg!","Gone past!","Elastico!"]), "good", 900); say(line("beaten")); sfx("ooh", .6); G.excite = .45; me.side = (me.side||0) + (dirX || 0)*1.6; d.state = "slide"; d.t = 0; d.beaten = true; idx++; slow = .5; setTimeout(()=>slow = 1, 380);
           if (idx >= defs.length){ phase = "through"; tip(""); setTimeout(()=>{ G.done = true; resolve({success:true, beaten, quality:1, through:true}); }, 700); } }
         else { phase = "lost"; d.state = "slide"; d.t = 0; banner(perfect ? "Read it!" : "Mistimed!", "bad"); sfx("groan"); BF.mode = "free"; BF.v.set(3*(d.lean||1), .6, 4); setTimeout(()=>resolve({success:false, beaten, quality:beaten/(defs.length+1)}), 1500); }
       };
@@ -4685,13 +4771,14 @@ const G3 = (()=>{
       ui.title.textContent = spec.title || "Stop him"; hudScore(spec.score||"");
       tip("<b>Tap</b> when the ring turns <b>gold</b> to win the ball. Too early and he's past you, too late is a foul.");
       let phase = "come", result = null; const G = {humans, excite:.25}, spd = 6 + diff*2.5;
+      G.onKeyDown = key => { if (key===" ") G.onUp({len:0, dx:0, dy:0, tap:true}); if (key==="ArrowLeft"||key==="ArrowRight") G.onUp({len:60, dx:key==="ArrowLeft"?-60:60, dy:0}); };
       const resolveT = (ok, txt, kind, extra={}) => { if (result) return; result = true; banner(txt, kind); ringHide(); setTimeout(()=>resolve({success:ok, quality:ok?1:.1, ...extra}), ok ? 1500 : 2200); };
       G.onUp = sw => {
         if (phase!=="come") return;
         const d = att.root.position.distanceTo(me.root.position), k = clamp01((d - 1.3)/5), good = Math.abs(k - .3) < .14 + skill*.12;
         if (sw.len > 40 && Math.abs(sw.dx) > Math.abs(sw.dy)) { me.state = "slide"; me.t = 0; } else { me.state = "kick"; me.t = 0; me.kickDur = .35; }
         phase = "done";
-        if (good && Math.random() < .8 + skill*.18 - diff*.12){ G.excite = .5; sfx("kick"); sfx("ooh", .6); BF.mode = "free"; BF.v.set((Math.random()-.5)*4, 1.5, 7); att.state = "dejected"; resolveT(true, pick3(["Won it!","Clean tackle!","Read it perfectly!"]), "good", {tackle:true}); }
+        if (good && Math.random() < .8 + skill*.18 - diff*.12){ G.excite = .5; sfx("kick"); sfx("ooh", .6); BF.mode = "free"; BF.v.set((Math.random()-.5)*4, 1.5, 7); att.state = "dejected"; resolveT(true, pick3(["Won it!","Clean tackle!","Read it perfectly!"]), "good", {tackle:true}); say(line("tackle")); }
         else if (k < .3){ // late: foul
           sfx("whistle"); const inBox = me.root.position.z > 36; resolveT(false, inBox ? "Penalty! Foul in the box" : "Foul! Yellow card", "bad", {foul:true, pen:inBox}); att.state = "dejected"; }
         else { // early: he skips past, shoots at our keeper
@@ -4735,6 +4822,7 @@ const G3 = (()=>{
       tgt = new T.Vector3(side*(GW - .4 - Math.random()*1.3), high ? 1.6 + Math.random()*.6 : .25 + Math.random()*.5, 52.5);
       if (Math.random() < .14) tgt.x = (Math.random()-.5)*1;
       const speed = 22 + diff*9; flight = new T.Vector3(sx, BALL_R, sz).distanceTo(tgt)/speed;
+      G.onKeyDown = key => { const m = {ArrowLeft:[-70,-10], ArrowRight:[70,-10], ArrowUp:[0,-70], q:[-60,-60], e:[60,-60], Q:[-60,-60], E:[60,-60]}[key]; if (m) G.onUp({dx:m[0], dy:m[1], len:70}); };
       G.onUp = sw => {
         if (dive || phase==="done") return; if (sw.len < 25) return;
         const dx = Math.sign(sw.dx), up = clamp01(-sw.dy / Math.max(1, sw.len));
@@ -4773,6 +4861,7 @@ const G3 = (()=>{
       ui.title.textContent = spec.title || "Keepy-uppy"; let count = 0, over = false; hudScore("0 touches");
       tip("<b>Tap</b> the ball as it drops to knee height. Tap its <b>left or right</b> side to steer it back.");
       const G = {humans:[me], excite:.12};
+      G.onKeyDown = key => { if (key===" "||key==="ArrowLeft"||key==="ArrowRight"){ const bs = toScreen(W.ball.position); G.onUp({b:{x:bs.x + (key==="ArrowLeft"?30:key==="ArrowRight"?-30:0), y:bs.y}}); } };
       G.onUp = sw => {
         if (over) return; const b = W.ball.position, bs = toScreen(b);
         if (b.y > .25 && b.y < .95 && BF.v.y < 0){ count++; hudScore(count + " touches"); me.lift = 1; sfx("kick", .35);
@@ -4848,6 +4937,133 @@ const G3 = (()=>{
   function gaussR(){ let u=0,v=0; while(!u)u=Math.random(); while(!v)v=Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
   function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
 
+
+  /* ---------- motion-captured footballers (Quaternius CC0 mannequin + mocap clips) ---------- */
+  let GLB = null, glbTried = false;
+  const REG = {SKIN:0, SHIRT:1, SHORTS:2, SOCKS:3, BOOTS:4, HAND:5, JOINT:6, FOREARM:7};
+  async function loadGLB(){
+    if (glbTried) return; glbTried = true;
+    if (!ADD || !ADD.GLTFLoader || !ADD.SU) return;
+    try{
+      const gltf = await new ADD.GLTFLoader().loadAsync(window.G3_GLB_URL || ((window.G3_ASSETS || "assets/") + "footballer.glb"));
+      const sc = gltf.scene; sc.updateMatrixWorld(true);
+      const box = new T.Box3().setFromObject(sc), h = box.max.y - box.min.y, scale = 1.84/h;
+      const bones = {}; sc.traverse(o=>{ if (o.isBone) bones[o.name] = o; });
+      const fl = new T.Vector3(), bl = new T.Vector3(); bones.foot_l.getWorldPosition(fl); bones.ball_l.getWorldPosition(bl);
+      const fwd = bl.sub(fl).setY(0).normalize(), rotY = Math.atan2(fwd.x, fwd.z);
+      const meshes = []; sc.traverse(o=>{ if (o.isSkinnedMesh) meshes.push(o); });
+      // which part of the kit each vertex belongs to, from its strongest bone
+      const regionOf = name => /^(Head|neck)/.test(name) ? REG.SKIN : /hand|thumb|index|middle|ring|pinky/.test(name) ? REG.HAND : /lowerarm/.test(name) ? REG.FOREARM : /spine|clavicle|upperarm/.test(name) ? REG.SHIRT : /pelvis|root/.test(name) ? REG.SHORTS : /thigh/.test(name) ? REG.SHORTS : /calf/.test(name) ? REG.SOCKS : /foot|ball/.test(name) ? REG.BOOTS : REG.SKIN;
+      const head = {min:new T.Vector3(1e9,1e9,1e9), max:new T.Vector3(-1e9,-1e9,-1e9)};
+      const info = meshes.map(m=>{
+        const g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, pos = g.attributes.position, n = pos.count, reg = new Uint8Array(n), joint = /Joint/i.test(m.material.name || m.name);
+        const v = new T.Vector3(), kneeY = (()=>{ const p = new T.Vector3(); bones.calf_l.getWorldPosition(p); return p.y; })(), hipY = (()=>{ const p = new T.Vector3(); bones.thigh_l.getWorldPosition(p); return p.y; })();
+        for (let i=0;i<n;i++){
+          let best = 0, bw = -1; const ws = [sw.getX(i),sw.getY(i),sw.getZ(i),sw.getW(i)], is = [si.getX(i),si.getY(i),si.getZ(i),si.getW(i)]; for (let k=0;k<4;k++){ if (ws[k] > bw){ bw = ws[k]; best = is[k]; } }
+          const bn = m.skeleton.bones[best] ? m.skeleton.bones[best].name : ""; let r = regionOf(bn);
+          (m.getVertexPosition ? m.getVertexPosition(i, v) : v.fromBufferAttribute(pos, i)).applyMatrix4(m.matrixWorld);
+          if (/thigh/.test(bn) && v.y < hipY - (hipY - kneeY)*.42) r = REG.SKIN;      // shorts stop mid-thigh
+          if (/calf/.test(bn) && v.y > kneeY - .02*h) r = REG.SOCKS;
+          if (r===REG.SKIN && /^(Head)/.test(bn)){ head.min.min(v); head.max.max(v); }
+          reg[i] = joint && r===REG.SHIRT ? REG.SHIRT : joint && r===REG.SKIN ? REG.JOINT : r;
+        }
+        return {reg, joint};
+      });
+      GLB = {gltf, scale, rotY, meshes:meshes.map(m=>m.name), info, clips:Object.fromEntries(gltf.animations.map(a=>[a.name, a])), cache:new Map(), head:{c:head.min.clone().add(head.max).multiplyScalar(.5), r:(head.max.y - head.min.y)/2}, bindHeight:h};
+    }catch(e){ console.warn("footballer.glb", e); GLB = null; }
+  }
+  function kitMaterials(o){
+    const key = [o.shirt,o.shorts,o.socks,o.skin,o.boot,o.gk?1:0,o.glove,o.sleeves].join("|"); if (GLB.cache.has(key)) return GLB.cache.get(key);
+    const col = c => new T.Color(c), C = [col(o.skin || "#D9A37A"), col(o.shirt), col(o.shorts || "#fff"), col(o.socks || o.shirt), col(o.boot || "#121212"), col(o.gk ? (o.glove || "#e9f542") : (o.skin || "#D9A37A")), col(o.skin || "#D9A37A"), col((o.sleeves==="long" || o.gk) ? o.shirt : (o.skin || "#D9A37A"))];
+    if (o.sleeves==="long" || o.gk) C[REG.JOINT] = C[REG.SHIRT];
+    const out = GLB.info.map((inf, idx)=>{
+      const n = inf.reg.length, arr = new Float32Array(n*3);
+      for (let i=0;i<n;i++){ let r = inf.reg[i]; if ((o.sleeves==="long" || o.gk) && r===REG.SKIN && false) r = REG.SHIRT; const c = C[r]; arr[i*3] = c.r; arr[i*3+1] = c.g; arr[i*3+2] = c.b; }
+      return {arr, mat:new T.MeshStandardMaterial({vertexColors:true, roughness:.62, metalness:0})};
+    });
+    GLB.cache.set(key, out); return out;
+  }
+  const SKEL_KEYS = ["pelvis","spine_02","spine_03","Head","thigh_l","thigh_r","calf_l","calf_r","upperarm_l","upperarm_r","lowerarm_l","lowerarm_r","foot_l","foot_r"];
+  function glbHuman(o){
+    const model = ADD.SU.clone(GLB.gltf.scene), kit = kitMaterials(o);
+    let mi = 0; model.traverse(x=>{ if (x.isSkinnedMesh){ const k = kit[mi++]; x.geometry = x.geometry.clone(); x.geometry.setAttribute("color", new T.BufferAttribute(k.arr, 3)); x.material = k.mat; x.castShadow = true; x.frustumCulled = false; } });
+    const inner = new T.Group(); inner.add(model); model.scale.setScalar(GLB.scale); model.rotation.y = -GLB.rotY;
+    const root = new T.Group(); root.add(inner); W.people.add(root);
+    const bones = {}; model.traverse(x=>{ if (x.isBone && SKEL_KEYS.includes(x.name)) bones[x.name] = x; });
+    // hair and the shirt number ride on their bones
+    model.updateMatrixWorld(true);
+    const attach = (bone, obj, worldPos, worldQuat) => { bone.add(obj); const inv = new T.Matrix4().copy(bone.matrixWorld).invert(); const m = new T.Matrix4().compose(worldPos, worldQuat || new T.Quaternion(), new T.Vector3(1,1,1)); m.premultiply(inv); m.decompose(obj.position, obj.quaternion, obj.scale); };
+    if (!o.bald){ const hc = GLB.head.c.clone().multiplyScalar(GLB.scale), r = GLB.head.r*GLB.scale; const hcR = hc.applyAxisAngle(new T.Vector3(0,1,0), -GLB.rotY);
+      const hair = new T.Mesh(new T.SphereGeometry(r*1.05, 18, 10, 0, Math.PI*2, 0, Math.PI*.5), mat(o.hair || "#17130f", .85)); hair.castShadow = true;
+      attach(bones.Head, hair, hcR.add(new T.Vector3(0, r*.12, -r*.06)), new T.Quaternion().setFromEuler(new T.Euler(-.3, 0, 0))); }
+    if (o.number != null && bones.spine_03){ const p = new T.Vector3(); bones.spine_03.getWorldPosition(p);
+      const back = new T.Mesh(new T.PlaneGeometry(.34,.34), new T.MeshBasicMaterial({map:numberTexture(o.number, o.name, o.shirt, o.ink || (isLightHex(o.shirt)?"#111":"#fff")), transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2}));
+      attach(bones.spine_03, back, p.add(new T.Vector3(0, -.06, -.17)), new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0), Math.PI)); }
+    const mixer = new T.AnimationMixer(model), actions = {};
+    const H = {root, inner, model, bones, mixer, actions, glb:true, hips:{position:{y:0}}, chest:{rotation:{set(){},x:0,y:0,z:0}}, head:{rotation:{x:0}}, limbs:{L:{},R:{}}, phase:0, state:"idle", t:0, gk:!!o.gk, vel:new T.Vector3(), face:0, dive:null, cur:null};
+    return H;
+  }
+  const CLIP = {idle:"Idle_Loop", jog:"Jog_Fwd_Loop", run:"Jog_Fwd_Loop", sprint:"Sprint_Loop", ready:"Idle_Loop", wall:"Idle_FoldArms_Loop", jump:"Jump_Start", header:"Jump_Start", kick:"Idle_Loop", volley:"Idle_Loop", dive:"Idle_Loop", dejected:"Idle_No_Loop", slide:"Slide_Start", juggle:"Idle_Loop", tackled:"Hit_Knockback"};
+  const ONCE = {jump:1, header:1, slide:1, tackled:1};
+  function glbPlay(H, name, once, ts=1){
+    if (H.cur===name && H.curTs===ts) return; const clip = GLB.clips[name]; if (!clip) return;
+    let a = H.actions[name]; if (!a){ a = H.actions[name] = H.mixer.clipAction(clip); }
+    a.reset(); a.setLoop(once ? T.LoopOnce : T.LoopRepeat); a.clampWhenFinished = !!once; a.timeScale = ts;
+    if (H.cur && H.actions[H.cur]) a.crossFadeFrom(H.actions[H.cur], .18, false); a.play(); H.cur = name; H.curTs = ts;
+  }
+  const _q = () => new T.Quaternion(), _v = () => new T.Vector3();
+  function boneTurn(H, bone, axisLocalToRoot, angle){
+    if (!bone || !angle) return; const rq = _q(); H.root.getWorldQuaternion(rq); const axis = axisLocalToRoot.clone().applyQuaternion(rq).normalize();
+    const pq = _q(); bone.parent.getWorldQuaternion(pq); const dq = _q().setFromAxisAngle(axis, angle); const ld = pq.clone().invert().multiply(dq).multiply(pq); bone.quaternion.premultiply(ld);
+  }
+  let AX = null, AZ = null;
+  function glbAnimate(H, dt){
+    if (!AX){ AX = new T.Vector3(1,0,0); AZ = new T.Vector3(0,0,1); }
+    H.t += dt; let s = H.state;
+    if (s==="celebrate"){ const c = H.celeb || "arms"; s = c==="slide" ? "celeb-slide" : c==="fist" ? "celeb-fist" : "celeb-dance"; }
+    const clip = s==="celeb-slide" ? (H.t < .8 ? "Slide_Start" : "Slide_Loop") : s==="celeb-fist" ? "Yes" : s==="celeb-dance" ? "Dance_Loop" : s==="jump" && H.t > 1.2 ? "Idle_FoldArms_Loop" : CLIP[s] || "Idle_Loop";
+    glbPlay(H, clip, !!ONCE[s] || clip==="Slide_Start", s==="run" ? 1.35 : 1);
+    H.mixer.update(dt);
+    H.inner.position.y = 0; H.root.rotation.z = 0; H.root.rotation.x = 0;
+    if (s==="celeb-slide"){ const k = Math.min(1, H.t/1.1); H.root.position.z += dt*Math.max(0, 6*(1-k))*(H.slideDir||1); }
+    H.model.updateMatrixWorld(true);
+    const B = H.bones;
+    if (s==="kick" || s==="volley"){
+      const k = clamp01(H.t/(H.kickDur||.55)), leg = H.foot==="L" ? "l" : "r";
+      const swing = k < .55 ? -(k/.55)*1.1 : -1.1 + (k-.55)/.45*2.6, knee = k < .55 ? 1.4*k/.55 : Math.max(0, 1.4 - (k-.55)*5);
+      boneTurn(H, B["thigh_"+leg], AX, -swing*(s==="volley"?.9:1)); boneTurn(H, B["calf_"+leg], AX, knee);
+      boneTurn(H, B.upperarm_l, AZ, .5); boneTurn(H, B.upperarm_r, AZ, -.5);
+      if (s==="volley") H.root.rotation.z = (H.foot==="L"?1:-1)*.45*Math.sin(Math.min(1,k)*Math.PI);
+      if (H.t > (H.kickDur||.55) + .6) H.state = "idle";
+    } else if (s==="ready"){
+      boneTurn(H, B.thigh_l, AX, -.55); boneTurn(H, B.thigh_r, AX, -.55); boneTurn(H, B.calf_l, AX, 1); boneTurn(H, B.calf_r, AX, 1); boneTurn(H, B.spine_02, AX, .3);
+      boneTurn(H, B.upperarm_l, AZ, .7); boneTurn(H, B.upperarm_r, AZ, -.7); H.inner.position.y = -.14;
+    } else if (s==="dive"){
+      const d = H.dive, k = clamp01(H.t/d.dur), e = 1 - Math.pow(1-k, 2.2), arc = Math.sin(Math.min(1,k*1.15)*Math.PI);
+      H.root.position.x = d.x0 + (d.x1 - d.x0)*e; H.root.position.z = d.z0 + (d.z1 - d.z0)*e;
+      H.inner.position.y = d.h*arc*.55 - .1; H.root.rotation.z = -d.dir*Math.min(1.45, 1.45*e)*(d.h>1.3 ? .9 : 1.05);
+      boneTurn(H, B.upperarm_l, AZ, 2.6); boneTurn(H, B.upperarm_r, AZ, -2.6); boneTurn(H, B.thigh_l, AX, -.4*d.dir); boneTurn(H, B.calf_r, AX, .6);
+    } else if (s==="juggle"){ boneTurn(H, B.thigh_r, AX, H.lift ? -.95*H.lift : 0); boneTurn(H, B.calf_r, AX, H.lift ? .7*H.lift : 0); if (H.lift) H.lift = Math.max(0, H.lift - dt*6); }
+    else if (s==="header"){ const k = clamp01(H.t/.6); boneTurn(H, B.spine_02, AX, k<.5 ? -.5*k*2 : -.5 + (k-.5)*2.2); if (k>=1 && H.t > 1.4) H.state = "idle"; }
+    else if (s==="slide"){ H.inner.position.y = 0; }
+    H.root.rotation.y = H.face;
+  }
+  /* ---------- commentary ---------- */
+  const LINES = {
+    goal:["And it's in! What a finish!","Oh, that is sensational!","He's buried it!","Top corner! The keeper had no chance!","Cool as you like.","The net bulges and this place erupts!"],
+    save:["Brilliant save!","Denied by the keeper!","Great hands. Kept out.","He's got down well to that."],
+    post:["Off the woodwork!","Oh, it's rattled the post!","Agonisingly close. Off the frame."],
+    wide:["Just wide.","That's drifted past the post.","Over the bar. He'll want that one back.","Not enough on it."],
+    blocked:["Blocked!","Charged down!","Straight into the wall."],
+    assist:["What a ball! And he's finished it!","The pass was perfect, the finish matched it."],
+    tackle:["Superb tackle!","Timed to perfection.","Won it cleanly."],
+    beaten:["He's skinned him!","Lovely feet!","Gone past him like he wasn't there."]
+  };
+  function line(kind, spec){ const l = LINES[kind] || [""]; let t = pick3(l); if (spec && spec.surname && kind==="goal" && Math.random()<.5) t = `${spec.surname}! ` + t; return t; }
+  let commT = 0;
+  function say(text){ if (!text || !ui) return; ui.comm.textContent = text; ui.comm.classList.add("on"); clearTimeout(commT); commT = setTimeout(()=>ui.comm.classList.remove("on"), 3200);
+    if (voice && TTS) try{ TTS.speak(text, {voice:"rounded", rate:1.15}).catch(()=>{}); }catch(e){} }
+  function setTTS(t){ TTS = t; if (ui && ui.vbtn){ ui.vbtn.hidden = !t; ui.vbtn.dataset.on = voice ? "1" : "0"; } }
   /* ---------- public API ---------- */
   const KINDS = {shot:shotGame, pass:passGame, dribble:dribbleGame, tackle:tackleGame, save:saveGame, juggle:juggleGame, targets:targetsGame};
   // intro card → mini-game → result. Returns the mini-game result, or {aborted:true}.
@@ -4866,7 +5082,7 @@ const G3 = (()=>{
   async function playReel(reel){ await open({c1:reel.home.c1, c2:reel.home.c2, awayC1:reel.away.c1}); ensureAudio(); if (audio && audio.ctx.state==="suspended") audio.ctx.resume();
     return new Promise(async res=>{ finishFn = res; const r = await highlights(reel); if (finishFn===res){ finishFn = null; res(r); } }); }
   function esc3(s){ return String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-  return {play, playReel, open, close, card, banner, isOpen:()=>ui && !ui.el.hidden, preload:()=>loadThree().catch(()=>{}), _debug:()=>({W, BF, game, camera})};
+  return {play, playReel, open, close, card, banner, say, setTTS, line, isOpen:()=>ui && !ui.el.hidden, preload:()=>loadThree().catch(()=>{}), _debug:()=>({W, BF, game, camera, GLB, T})};
 })();
 
 /* =====================================================================
@@ -4874,7 +5090,7 @@ const G3 = (()=>{
    Modes hub · player ratings & growth · archetypes · Matchday (play your
    season in 3D moments) · Training Ground · the Arena (skill challenges)
    ===================================================================== */
-const VERSION = "3.0";
+const VERSION = "3.1";
 const MODES = {
   player:{key:"efp-career-v1", doc:"save", name:"Player Career", short:"Player"},
   manager:{key:"efp-manager-v1", doc:"save-manager", name:"Manager Career", short:"Manager"},
@@ -4979,7 +5195,7 @@ function skillFor(kind){
   if (g) return kind==="save" ? (a.ref*.5 + a.div*.5) : kind==="pass" ? a.kic : a.pos;
   return {shot:a.sho, volley:(a.sho*.6+a.phy*.4), header:(a.phy*.55+a.sho*.45), pass:a.pas, dribble:(a.dri*.7+a.pac*.3), tackle:(a.def*.75+a.phy*.25), freekick:(a.sho*.5+a.pas*.5), juggle:a.dri}[kind] ?? 60;
 }
-function myLook(){ const pl = S.player; return {skin:SKIN[pl.skin ?? 1], hair:HAIRC[pl.hairColour||"Black"], number:pl.number, surname:(String(pl.name||"").trim().split(/\s+/).pop()||"").slice(0,12)}; }
+function myLook(){ const pl = S.player; return {skin:SKIN[pl.skin ?? 1], hair:HAIRC[pl.hairColour||"Black"], number:pl.number, surname:(String(pl.name||"").trim().split(/\s+/).pop()||"").slice(0,12), boot:S.kit&&S.kit.boot, sleeves:S.kit&&S.kit.sleeves}; }
 function themeVs(opp){ const m = meta(S.club), o = opp ? (meta(opp) || {}) : {c1:"#e5e7eb", c2:"#111827"}; let a1 = o.c1 || "#e5e7eb", a2 = o.c2 || "#111827";
   if (colourClash(m.c1, a1)) { a1 = o.c2 && !colourClash(m.c1, o.c2) ? o.c2 : "#f3f4f6"; a2 = "#111827"; }
   return {c1:m.c1, c2:m.c2, awayC1:a1, awayC2:a2}; }
@@ -5040,7 +5256,7 @@ async function runMoment(type, ctx){
   return r;
 }
 function simMoment(type, spec){
-  const p = clamp(.25 + (spec.skill||60)/100*.55 - (spec.diff||.5)*.3, .08, .85);
+  const p = clamp(.25 + (spec.skill||60)/100*.55 - (spec.diff||.5)*.3, .08, .85) * .78;
   const ok = Math.random() < p;
   if (/pass|through|cutback/.test(type)) return {success:ok, assist:ok && Math.random()<.6, simmed:true};
   if (/tackle|block/.test(type)) return {success:ok, conceded:!ok && Math.random()<.35, simmed:true};
@@ -5116,8 +5332,11 @@ async function playFixture(f){
   const sc = () => f.home ? `${S.club} ${gf}–${ga} ${f.opp}` : `${f.opp} ${ga}–${gf} ${S.club}`;
   for (let i=0;i<nM;i++){
     const m = mins[i]; scoreAt(m);
-    const type = wpick(MOMENT_POOL[pos] || MOMENT_POOL.CM);
-    const r = await runMoment(type, {theme:th, diff, teamQ:teamQ(), score:sc(), kicker:`${m}' · ${f.cname} · ${f.home?"home":"away"}`});
+    const chasing = m >= 70 && gf < ga, holding = m >= 75 && gf > ga;
+    const pool = chasing && pos!=="GK" ? (MOMENT_POOL[pos]||MOMENT_POOL.CM).filter(x=>!/tackle|block/.test(x[0])) : holding && ["CB","LB","RB","CDM"].includes(pos) ? [["tackle",1],["block",1]] : (MOMENT_POOL[pos] || MOMENT_POOL.CM);
+    const type = wpick(pool.length ? pool : MOMENT_POOL.CM);
+    const rivalHere = S.rival && S.rival.club===f.opp;
+    const r = await runMoment(type, {theme:th, diff, teamQ:teamQ(), score:sc(), kicker:`${m}' · ${f.cname} · ${f.home?"home":"away"}${chasing?" · you need a goal":holding?" · see it out":""}${rivalHere?" · rival watch":""}`});
     if (!r || r.aborted){ return false; }
     q.push(r.success ? (r.goal||r.assist||r.save ? 1 : .7) : .25);
     if (r.goal){ gf++; myG++; }
@@ -5137,6 +5356,8 @@ async function playFixture(f){
   const motm = f.rating >= 8.3;
   await G3.card(`<div class="g3-kick">Full time · ${esc(f.cname)}</div><h3>${esc(sc())}</h3>
     <p>${pts==="W"?"A win.":pts==="D"?"A draw.":"A defeat."} Your rating: <b>${f.rating.toFixed(1)}</b>${myG?` · ${myG} goal${myG>1?"s":""}`:""}${myA?` · ${myA} assist${myA>1?"s":""}`:""}${f.cs&&["GK","CB","LB","RB"].includes(pos)?" · clean sheet":""}.${motm?" <b>Player of the match.</b>":""}${ups.length?`<br>Improved: ${ups.map(attrName).join(", ")} +1`:""}</p>`, ["Continue"]);
+  if (myG >= 2 || f.rating >= 8.4) maybePresser("win", `after ${f.opp}`); else if (f.rating < 5.6 && pts==="L") maybePresser("loss", `after ${f.opp}`);
+  feedPush(pts==="W" ? (myG ? `${S.player.name.split(" ").pop()} delivers again. ${gf}–${ga}.` : `Three points. ${gf}–${ga}. Job done.`) : pts==="L" ? `${ga}–${gf} defeat to ${f.opp}. Not good enough.` : `A point against ${f.opp}. Fine.`, pts==="W"?1:pts==="L"?-1:0);
   if (myG >= 3) note("good", `Hat-trick against ${f.opp}`, `You scored ${myG} in a ${gf}–${ga} ${pts==="W"?"win":pts==="D"?"draw":"defeat"} in the ${f.cname}. The match ball is yours.`);
   else if (motm) note("good", `Player of the match v ${f.opp}`, `Rated ${f.rating.toFixed(1)} in the ${f.cname}. ${fanLine(f, pts)}`);
   return true;
@@ -5247,8 +5468,9 @@ function trainingTab(){
     <p class="hint">${arch?`You're a <b>${arch.n}</b>. ${arch.d}`:"Pick an archetype. It shapes how you grow and gives you a perk in matchday moments. You can change it once a season."}</p>
     <div class="archs">${Object.entries(ARCHETYPES).filter(([k])=>gk ? k==="sweeper" : k!=="sweeper").map(([k,a])=>`<button class="arch ${S.arch===k?"on":""}" type="button" data-act="arch" data-k="${k}" ${S.archSeason===S.season&&S.arch!==k?"disabled":""}><b>${a.n}</b><span>${a.perk}</span></button>`).join("")}</div>
     <h3>Goal celebration</h3>
-    <div class="chips">${[["arms","Arms out"],["slide","Knee slide"],["fist","Fist pump"]].map(([k,l])=>`<button class="chip ${(S.celeb||"arms")===k?"on":""}" type="button" data-act="celeb" data-k="${k}">${l}</button>`).join("")}</div>
-  </section>`;
+    <div class="chips">${[["arms","Dance"],["slide","Knee slide"],["fist","Fist pump"]].map(([k,l])=>`<button class="chip ${(S.celeb||"arms")===k?"on":""}" type="button" data-act="celeb" data-k="${k}">${l}</button>`).join("")}</div>
+  </section>
+  ${playerExtrasPanel()}`;
 }
 function sparkline(vals){ const w = 260, h = 54, mn = Math.min(...vals)-2, mx = Math.max(...vals)+2, x = i => 6 + i*(w-12)/Math.max(1, vals.length-1), y = v => h-6 - (v-mn)/(mx-mn)*(h-12);
   return `<svg class="spark" viewBox="0 0 ${w} ${h}" role="img" aria-label="Overall rating by season: ${vals.join(", ")}"><path d="${vals.map((v,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1)).join("")}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>${vals.map((v,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3" fill="var(--accent)"/>`).join("")}<text x="${w-4}" y="12" text-anchor="end" font-size="11" fill="currentColor">${vals[vals.length-1]}</text></svg>`; }
@@ -5282,6 +5504,7 @@ async function runArena(id, daily){
   G3.close();
   if (sc==null){ render(); return; }
   const a = arenaLoad(); const prev = a.best[id]||0; if (sc > prev) a.best[id] = sc;
+  lbSubmit(id, sc, daily);
   if (daily){ a.daily[todayStr()] = Math.max(a.daily[todayStr()]||0, sc); a.streak = a.lastDaily === yesterday() ? (a.streak||0)+1 : a.lastDaily===todayStr() ? (a.streak||1) : 1; a.lastDaily = todayStr(); }
   arenaSave(a);
   const st = starsFor(c, sc);
@@ -5302,7 +5525,9 @@ function arenaPanel(standalone){
     </div>
     <div class="arena-grid">${ARENA.map(c=>{ const b = a.best[c.id]||0, st = starsFor(c, b); return `<button class="ach" type="button" data-act="arena" data-k="${c.id}">
       <span class="ach-st" aria-label="${st} of 3 stars">${"★".repeat(st)}<i>${"★".repeat(3-st)}</i></span><b>${esc(c.n)}</b><span>${esc(c.d)}</span><em>${b?`Best: ${b} ${c.unit}`:"Not played yet"}</em></button>`; }).join("")}</div>
-    <p class="hint" style="margin-top:10px">Arena scores are kept on this device.</p>
+    <h3>Two players</h3><div class="two"><div class="pnp"><h3>Pass and play</h3><p class="hint">One phone, two players. The keeper picks a dive in secret, then the shooter shoots. Five each, then sudden death.</p><button class="btn primary" type="button" data-act="pnp">Start a shootout</button></div>${duelPanel()}</div>
+    ${lbPanel()}
+    <p class="hint" style="margin-top:10px">Your bests are also kept on this device.</p>
   </section>`;
 }
 
@@ -5315,11 +5540,12 @@ function renderHub(){
     <div class="row"><button class="btn primary" type="button" data-act="mode-go" data-k="${m}">${s?"Continue":"Start"}</button>${s?`<button class="btn small" type="button" data-act="mode-new" data-k="${m}">New</button>`:""}</div></div></article>`; };
   $("#app").innerHTML = `${flash?`<p class="ref" role="status" style="margin:0 0 18px">${esc(flash)}</p>`:""}
   <section class="hub">
-    <div class="hub-head"><div class="md-kick">Version ${VERSION} · The Floodlights Update</div><h2>Choose your path through the pyramid</h2><p class="hint">Three careers, one living football world. Each mode keeps its own save, so you can run all three.</p></div>
+    <div class="hub-head"><div class="md-kick">Version ${VERSION} · The Floodlights Update</div><h2>Choose your path through the pyramid</h2><p class="hint">Four careers, one living football world. Each mode keeps its own save, so you can run all three.</p></div>
     <div class="modes">
       ${card("player","Player Career","Create a player and live every season: play the big moments in 3D, train your ratings, earn transfers and chase the Ballon d'Or.", artPlayer())}
       ${card("manager","Manager Career","Take the dugout. Pick the formation and the style, make the calls at half-time, work the transfer market and survive the board.", artManager())}
       ${card("dof","Director of Football","Run the club from upstairs. Hire and sack managers, build the squad, invest in the academy and balance the books.", artDof())}
+      ${card("owner","Club Owner","Buy a club. Set ticket prices, build stands, take on investors, back or sack your manager, and keep the bank happy.", artOwner())}
     </div>
   </section>
   ${arenaPanel(true)}
@@ -5331,12 +5557,15 @@ function renderHub(){
       <li><b>The Arena.</b> Ten skill challenges with stars, personal bests and a daily challenge.</li>
       <li><b>Manager Career and Director of Football.</b> Squads, tactics, live matches with touchline decisions, transfer windows, contracts, the board and a moving manager market.</li>
       <li><b>On your phone.</b> Install it from a link and play offline.</li>
+      <li><b>3.1: motion-captured players</b> with team kits, bloom lighting, instant replays, commentary (spoken in the Claude desktop app) and keyboard controls.</li>
+      <li><b>3.1: Club Owner mode</b>, online leaderboards, pass-and-play and live two-device shootouts, press conferences and a fan feed, agents, sponsors, boots, a career-long rival, training plans, set pieces, penalty calls in 3D and two-legged European ties.</li>
     </ul>
   </section>`;
   flash = "";
 }
 const artPlayer = () => `<svg viewBox="0 0 200 120" aria-hidden="true"><rect width="200" height="120" fill="#0a1613"/><circle cx="40" cy="12" r="30" fill="#F5C542" opacity=".25"/><circle cx="160" cy="12" r="30" fill="#2DD4BF" opacity=".2"/><path d="M0 120 L30 70 H170 L200 120Z" fill="#164F2B"/><path d="M100 70V120" stroke="#fff" stroke-opacity=".3"/><g transform="translate(92 30)"><circle cx="8" cy="6" r="6" fill="#D9A37A"/><path d="M0 16h16l2 22H-2z" fill="#C8102E"/><path d="M2 38l-4 22M14 38l8 18" stroke="#111" stroke-width="5" stroke-linecap="round"/></g><circle cx="122" cy="86" r="5" fill="#fff"/></svg>`;
 const artManager = () => `<svg viewBox="0 0 200 120" aria-hidden="true"><rect width="200" height="120" fill="#0b1124"/><rect x="20" y="20" width="160" height="80" rx="6" fill="#123b26" stroke="#fff" stroke-opacity=".4"/><path d="M100 20v80" stroke="#fff" stroke-opacity=".4"/>${[[50,40],[50,60],[50,80],[75,30],[75,60],[75,90],[120,45],[120,75],[150,60]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="#F5C542"/>`).join("")}<path d="M75 60 Q100 40 120 45" stroke="#7AA2FF" stroke-width="2" fill="none" stroke-dasharray="3 3"/></svg>`;
+const artOwner = () => `<svg viewBox="0 0 200 120" aria-hidden="true"><rect width="200" height="120" fill="#1a1208"/><path d="M20 96 L40 50 H160 L180 96Z" fill="#3b2a12"/><path d="M40 50 Q100 28 160 50" fill="none" stroke="#F5C542" stroke-width="3"/>${[50,70,90,110,130,150].map(x=>`<rect x="${x-5}" y="58" width="10" height="26" fill="#F5C542" opacity=".75"/>`).join("")}<path d="M30 96h140" stroke="#164F2B" stroke-width="8"/><circle cx="172" cy="24" r="12" fill="#F5C542"/><text x="172" y="29" text-anchor="middle" font-size="13" font-family="sans-serif" fill="#1a1208">£</text></svg>`;
 const artDof = () => `<svg viewBox="0 0 200 120" aria-hidden="true"><rect width="200" height="120" fill="#14101f"/><rect x="24" y="64" width="18" height="36" fill="#7AA2FF"/><rect x="52" y="50" width="18" height="50" fill="#7AA2FF"/><rect x="80" y="40" width="18" height="60" fill="#F5C542"/><rect x="108" y="30" width="18" height="70" fill="#F5C542"/><path d="M24 58 L60 44 L90 36 L118 22 L170 14" stroke="#3DDC97" stroke-width="3" fill="none"/><circle cx="160" cy="72" r="18" fill="none" stroke="#fff" stroke-opacity=".5"/><text x="160" y="78" text-anchor="middle" font-size="16" fill="#fff" font-family="sans-serif">€</text></svg>`;
 
 /* ================= EVENTS ================= */
@@ -5370,7 +5599,7 @@ function startNewFor(m, replace){
    board and a manager market that moves around you.
    ===================================================================== */
 let FORCED_TABLE = null, FORCED_CUPS = null;
-const isClubMode = () => S && (S.mode==="manager" || S.mode==="dof");
+const isClubMode = () => S && (S.mode==="manager" || aiBoss());
 const FORMATIONS = {
   "4-3-3":["GK","LB","CB","CB","RB","CDM","CM","CM","LW","ST","RW"],
   "4-2-3-1":["GK","LB","CB","CB","RB","CDM","CDM","CAM","LW","RW","ST"],
@@ -5436,12 +5665,12 @@ function pickXI(squad, form, pins){
 function teamStrength(){
   const xi = pickXI(S.squad, S.tactics.form, S.pins), vals = xi.map(x=>x.p ? effOvr(x.p, x.slot) : 30);
   let s = vals.reduce((a,b)=>a+b,0)/vals.length;
-  if (S.mode==="dof" && S.coach) s += (S.coach.rating - 3)*1.1;
+  if (aiBoss() && S.coach) s += (S.coach.rating - 3)*1.1;
   if (S.mode==="manager") s += (S.boss.rep - 50)*.02;
   return +s.toFixed(2);
 }
 function syncStrength(){ if (!S.world) return; S.world.str[S.club] = teamStrength(); }
-function styleOf(club){ if (club===S.club) return S.mode==="dof" && S.coach ? S.coach.style : S.tactics.style; const m = (S.mm||{})[club]; return m ? m.style : "possession"; }
+function styleOf(club){ if (club===S.club) return aiBoss() && S.coach ? S.coach.style : S.tactics.style; const m = (S.mm||{})[club]; return m ? m.style : "possession"; }
 function styleEdge(a, b){ return STYLES[a] && STYLES[a].beats===b ? 1.6 : STYLES[b] && STYLES[b].beats===a ? -1.6 : 0; }
 
 /* ---------- manager market: every club has a boss ---------- */
@@ -5492,6 +5721,7 @@ function buildCalendar(){
   S.tbl = Object.fromEntries(S.world.tiers[t].map(n=>[n, {p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0, form:[]}]));
   S.cups = {}; plan.forEach(p=>{ if (p.code!=="league") S.cups[p.code] = {name:p.name, alive:true, games:0, beaten:[], reached:null, won:false, eu:["UCL","UEL","UECL"].includes(p.code), pts:0, played:0}; });
   S.results = [];
+  euroLegs();
 }
 
 /* ---------- start a club career ---------- */
@@ -5506,15 +5736,17 @@ function clubBegin(){
     tactics:{form:d.form, style:d.style}, pins:[], dropped:[], phase:"preseason", board:{conf:65}, philosophy:d.philosophy};
   S.squad = genSquad(S.club);
   ensureMarket();
-  if (S.mode==="dof"){ const c = TIERS[tierOf(S.club)].country, [f,l] = MGR_NAMES[c] || MGR_NAMES.England; S.coach = {name:pick(f)+" "+pick(l), style:d.style, form:d.form, rating:3, wage:roundWage(TIERS[tierOf(S.club)].floor*3), yrs:2, trust:60}; S.fac = {academy:2, scouting:2, medical:2}; S.tactics = {form:S.coach.form, style:S.coach.style}; }
+  if (aiBoss()){ const c = TIERS[tierOf(S.club)].country, [f,l] = MGR_NAMES[c] || MGR_NAMES.England; S.coach = {name:pick(f)+" "+pick(l), style:d.style, form:d.form, rating:3, wage:roundWage(TIERS[tierOf(S.club)].floor*3), yrs:2, trust:60}; S.fac = {academy:2, scouting:2, medical:2}; S.tactics = {form:S.coach.form, style:S.coach.style}; }
+  if (S.mode==="owner"){ ownerInit(); }
   newSeasonSetup(true);
+  if (S.mode==="owner") S.balance = roundTM(TIERS[tierOf(S.club)].ceil*.45);
   clubDraft = null; save(); render(); window.scrollTo({top:0});
 }
 function seasonBudgets(){
   const t = tierOf(S.club), T = TIERS[t], r = meta(S.club).r || .7;
   const fin = S.lastFinish, bonus = fin ? clamp(1.2 - fin.pos/fin.n*.5, .7, 1.25) : 1;
-  S.budget = {transfer: roundTM(T.ceil*.55*(.6 + r*.6)*bonus*(S.mode==="dof"?1.15:1)), wageCap: Math.round(S.squad.reduce((s,p)=>s+p.wage,0)*1.12)};
-  if (S.mode==="dof") S.balance = (S.balance ?? 0) + S.budget.transfer;
+  S.budget = {transfer: roundTM(T.ceil*.55*(.6 + r*.6)*bonus*(aiBoss()?1.15:1)), wageCap: Math.round(S.squad.reduce((s,p)=>s+p.wage,0)*1.12)};
+  if (aiBoss()) S.balance = (S.balance ?? 0) + S.budget.transfer;
 }
 function boardTarget(){ const ex = expectedFinish(S.club); const T = TIERS[tierOf(S.club)];
   const tgt = T.level>1 && ex.rank <= (T.po ? T.po[1] : T.up) ? Math.max(1, ex.rank) : Math.min(ex.n - (T.down||3) , ex.rank + 2);
@@ -5524,7 +5756,8 @@ function newSeasonSetup(first){
   S.obj = boardTarget(); S.phase = "preseason"; S.market = genMarket(true); S.offers = []; S.listed = S.listed || [];
   S.squad.forEach(p=>{ p.apps = 0; p.g = 0; p.a = 0; p.rt = 0; p.form = 6.5; });
   const T = TIERS[tierOf(S.club)];
-  news("club", first ? `Welcome to ${S.club}` : `${seasonLabel(S.season)} begins`, `The board expect a finish of ${ord(S.obj.pos)} or better in the ${T.name}. Transfer budget: ${money(S.budget.transfer)}.${S.mode==="dof"?` Head coach: ${S.coach.name}.`:""}`);
+  if (!first) worldTransfers("Summer");
+  news("club", first ? `Welcome to ${S.club}` : `${seasonLabel(S.season)} begins`, `The board expect a finish of ${ord(S.obj.pos)} or better in the ${T.name}. Transfer budget: ${money(S.budget.transfer)}.${aiBoss()?` Head coach: ${S.coach.name}.`:""}`);
 }
 function news(kind, title, text){ (S.news ||= []).push({s:seasonLabel(S.season), kind, title, text}); if (S.news.length > 120) S.news.shift(); }
 
@@ -5565,6 +5798,8 @@ function liveStep(L){
   let us = (weHome?lh:la)/90, them = (weHome?la:lh)/90;
   if (L.stance==="attack"){ us *= 1.32; them *= 1.25; } if (L.stance==="defend"){ us *= .7; them *= .66; }
   if (L.talk==="fire"){ us *= 1.06; } if (L.talk==="calm"){ them *= .94; }
+  if (S.mode==="manager" && S.setp) us += .0011*setPieceFit();
+  if (S.mode==="manager" && !L.sim && (L.calls||0) < 2 && Math.random() < .0042){ L.pending = Math.random() < .5 ? "pen" : "chance"; L.calls = (L.calls||0) + 1; }
   const r = Math.random();
   const add = (mine, text, kind) => L.ev.push({m:L.min, mine, text, kind});
   if (r < us){ const sc = scorerFor(L.xi, "g"), as = Math.random() < .72 ? scorerFor(L.xi.filter(x=>x.p!==sc), "a") : null;
@@ -5572,7 +5807,7 @@ function liveStep(L){
     add(true, `GOAL! ${sc ? sc.n : "Own goal"}${as ? ` (assist ${as.n.split(" ").pop()})` : ""}`, "goal"); }
   else if (r < us + them){ if (weHome) L.ag++; else L.hg++; add(false, `Goal for ${L.fx.opp}. ${oppScorerName(L.fx.opp)} scores.`, "against"); }
   else if (r < us + them + .012){ const p = pick(L.xi.filter(x=>x.p)).p; add(true, `${p.n} is booked.`, "card"); }
-  else if (r < us + them + .0145 && L.subs < 5){ const p = pick(L.xi.filter(x=>x.p && x.slot!=="GK")).p; p.inj = 1 + Math.floor(Math.random()*5) + (S.tactics.style==="gegenpress"?1:0) - ((S.fac?.medical||2)-2); if (p.inj>0){ add(true, `${p.n} goes off injured (${p.inj} game${p.inj>1?"s":""}).`, "inj"); liveAutoSub(L, p); } }
+  else if (r < us + them + .0145 && L.subs < 5){ const p = pick(L.xi.filter(x=>x.p && x.slot!=="GK")).p; p.inj = 1 + Math.floor(Math.random()*5) + (S.tactics.style==="gegenpress"?1:0) - ((S.fac?.medical||2)-2); if (S.plans && S.plans[p.id]==="fitness") p.inj = Math.max(0, p.inj - 2); if (p.inj>0){ add(true, `${p.n} goes off injured (${p.inj} game${p.inj>1?"s":""}).`, "inj"); liveAutoSub(L, p); } }
   else if (r < us + them + .06){ add(Math.random()<us/(us+them), Math.random()<.5 ? "Big chance! Over the bar." : "Great save!", "chance"); }
   if (L.min >= 90 + (L.stoppage ??= 2 + Math.floor(Math.random()*5))) L.done = true;
 }
@@ -5603,9 +5838,13 @@ function finishLive(L){
   S.board.conf = clamp(S.board.conf + delta*(fx.type==="cup"?.6:1), 0, 100);
   const rec = {s:seasonLabel(S.season), comp:fx.type==="cup" ? fx.name + " · " + fx.round : TIERS[tierOf(S.club)].name, opp:fx.opp, home:weHome, gf, ga, res, ev:L.ev.filter(e=>e.kind==="goal"||e.kind==="against").map(e=>({m:e.m, mine:e.mine, t:e.text}))};
   S.results.push(rec); if (S.results.length > 80) S.results.shift();
+  if (!L.sim || Math.random() < .3){ if (res==="W" && exp < -3) maybePresser("win", `after ${fx.opp}`); else if (res==="L" && exp > 3) maybePresser("loss", `after ${fx.opp}`); }
+  if (Math.random() < .5) feedPush(res==="W" ? pick([`Get in! ${gf}–${ga}.`,`Great shift from the lads today.`,`${S.boss.name} knows exactly what he's doing.`]) : res==="L" ? pick([`${gf}–${ga}. Embarrassing.`,`Something has to change.`,`${S.boss.name} out? Asking for a friend.`]) : pick([`A point's a point.`,`Should have won that.`]), res==="W"?1:res==="L"?-1:0);
+  S.fans = clamp((S.fans ?? 55) + (res==="W"?1:res==="L"?-1:0), 0, 100);
+  ownerAfterMatch(fx, {res});
   return {gf, ga, res, rec};
 }
-function simOurMatch(fx){ const L = newLive(fx); while (!L.done) liveStep(L); return finishLive(L); }
+function simOurMatch(fx){ const L = newLive(fx); L.sim = true; while (!L.done) liveStep(L); return finishLive(L); }
 
 /* ---------- advancing the calendar ---------- */
 function curEvent(){ return S.cal && S.cal[S.ci]; }
@@ -5625,7 +5864,7 @@ function nextFixture(){
     const ev = S.cal[S.ci];
     if (ev.type==="cup" && !S.cups[ev.code]?.alive){ S.ci++; continue; }
     if (ev.type==="league"){ const f = ourLeagueFixture(ev.wk); if (!f){ simLeagueWeek(ev.wk, null); S.ci++; continue; } return {...ev, ...f}; }
-    if (ev.type==="cup"){ ev.opp ||= drawCupOpp(ev).n; ev.ostr ??= ev.eu ? (euroField(ev.code, S.club).find(x=>x.n===ev.opp)?.str ?? 70) : strOf(ev.opp); ev.home ??= Math.random()<.5; if (ev.round==="Final") ev.home = false; return ev; }
+    if (ev.type==="cup"){ const Cx = S.cups[ev.code]; if (ev.leg===2 && Cx && Cx.agg){ ev.opp = Cx.agg.opp; ev.ostr = Cx.agg.ostr; ev.home = !Cx.agg.home; } ev.opp ||= drawCupOpp(ev).n; ev.ostr ??= ev.eu ? (euroField(ev.code, S.club).find(x=>x.n===ev.opp)?.str ?? 70) : strOf(ev.opp); ev.home ??= Math.random()<.5; if (ev.round==="Final") ev.home = false; return ev; }
     return ev;
   }
   return null;
@@ -5635,10 +5874,12 @@ function simLeagueWeek(wk, ourResult){
 }
 function recordCupResult(ev, gf, ga){
   const C = S.cups[ev.code]; C.games++;
+  if (ev.leg===1){ C.agg = {opp:ev.opp, ostr:ev.ostr, home:ev.home, gf, ga}; C.reached = ev.round; return; }
+  if (ev.leg===2 && C.agg){ gf += C.agg.gf; ga += C.agg.ga; C.agg = null; }
   if (ev.eu && /League phase/.test(ev.round)){ C.played++; C.pts += gf>ga?3:gf===ga?1:0; C.reached = "League phase";
     const E = EURO[ev.code];
     if (C.played === E.phase){ if (C.pts < E.po){ C.alive = false; C.out = `Out in the league phase with ${C.pts} points`; news("bad", `${C.name}: out`, C.out+"."); } else if (C.pts >= E.top8){ // straight to the last 16: skip the play-off round
-        const po = S.cal.findIndex(x=>x.type==="cup" && x.code===ev.code && x.round==="Knockout play-off"); if (po>=0) S.cal[po].skip = true; news("good", `${C.name}: top eight`, `${C.pts} points. Straight into the round of 16.`); } }
+        S.cal.forEach(x=>{ if (x.type==="cup" && x.code===ev.code && x.round==="Knockout play-off") x.skip = true; }); news("good", `${C.name}: top eight`, `${C.pts} points. Straight into the round of 16.`); } }
     return; }
   let won = gf > ga, pens = null;
   if (gf===ga){ won = Math.random() < .5 + (strOf(S.club) - (ev.ostr ?? 60))/80; pens = won ? "won on penalties" : "lost on penalties"; }
@@ -5658,9 +5899,10 @@ function resolveEvent(liveResult){
 function afterMatchChecks(){
   syncStrength();
   // the board's patience
-  if (S.board.conf < 12 && !S.sacked){ S.sacked = true; S.phase = "sacked"; news("bad", "Sacked", `The board have lost faith. ${S.club} have relieved you of your duties.`); S.jobs = genJobs(true); }
+  if (S.mode==="dof" && S.balance < -TIERS[tierOf(S.club)].ceil*.5){ S.board.conf = clamp(S.board.conf - 1.5, 0, 100); if (!S.debtWarned){ S.debtWarned = true; news("bad", "The board are worried about money", `The club is ${money(-Math.round(S.balance))} in the red. Sell before they act.`); } }
+  if (S.board.conf < 12 && !S.sacked && S.mode!=="owner"){ S.sacked = true; S.phase = "sacked"; news("bad", "Sacked", `The board have lost faith. ${S.club} have relieved you of your duties.`); S.jobs = genJobs(true); }
   // DoF mode: your head coach can be sacked if you say so; the board pressure shows up in news
-  if (S.mode==="dof" && S.coach){ S.coach.trust = clamp(S.coach.trust + (S.results.length && S.results[S.results.length-1].res==="W" ? 2 : S.results[S.results.length-1]?.res==="L" ? -3 : 0), 0, 100); }
+  if (aiBoss() && S.coach){ S.coach.trust = clamp(S.coach.trust + (S.results.length && S.results[S.results.length-1].res==="W" ? 2 : S.results[S.results.length-1]?.res==="L" ? -3 : 0), 0, 100); }
   // incoming bids for your players during windows
   if (S.phase==="preseason" || S.phase==="window") incomingBids();
 }
@@ -5668,7 +5910,7 @@ function simToNext(stopAtWindow=true){
   let guard = 0, last = null;
   while (guard++ < 400){
     const ev = nextFixture(); if (!ev){ endOfSeason(); return; }
-    if (ev.type==="window"){ if (S.phase!=="window"){ S.phase = "window"; S.market = genMarket(false); news("club", "January window open", "The market is open until you advance."); } return; }
+    if (ev.type==="window"){ if (S.phase!=="window"){ S.phase = "window"; S.market = genMarket(false); worldTransfers("January"); news("club", "January window open", "The market is open until you advance."); } return; }
     last = resolveEvent(); afterMatchChecks(); if (S.sacked) return;
     if (!stopAtWindow) continue;
     return last;
@@ -5688,6 +5930,7 @@ function developSquad(){
     const a = p.age, gap = p.pot - p.ovr, play = clamp(p.apps/30, 0, 1);
     let g = a<=21 ? gap*.32*(.6+play*.6) : a<=24 ? gap*.25*(.6+play*.5) : a<=28 ? gap*.15 : a<=30 ? -.6 : a<=32 ? -2 : -3.4;
     if (p.yth && S.fac) g *= 1 + (S.fac.academy-2)*.08;
+    const plan = (S.plans||{})[p.id] || ""; if (plan==="develop" && a <= 23 && g > 0) g *= 1.3; if (plan.startsWith("retrain:")){ p.pos = plan.slice(8); g -= 1; delete S.plans[p.id]; }
     p.ovr = clamp(Math.round(p.ovr + g + gauss()*1.2), 30, 95); p.pot = Math.max(p.pot, p.ovr); p.age++;
     p.val = valueOf(p.ovr, p.age, p.pos); p.yrs--;
   });
@@ -5733,7 +5976,7 @@ function bid(id, raw){
   const p = S.market.find(x=>x.id===id); if (!p) return;
   const fee = p.ask===0 ? 0 : parseMoney(raw);
   if (p.ask>0 && !(fee > 0)){ flash = "Enter a fee like 5m or 750k."; return; }
-  const funds = S.mode==="dof" ? S.balance : S.budget.transfer;
+  const funds = aiBoss() ? S.balance : S.budget.transfer;
   if (fee > funds){ flash = `You've only ${money(Math.max(0,funds))} to spend.`; return; }
   if (S.squad.length >= 32){ flash = "Your squad is full (32). Sell or release someone first."; return; }
   const wage = roundWage(wageOf(p.val, tierOf(S.club)) * (1 + (1-p.interest)*.5));
@@ -5741,7 +5984,7 @@ function bid(id, raw){
   if (Math.random() > p.interest){ p.refused = true; flash = `${p.n} isn't interested in joining ${S.club}.`; return; }
   if (p.ask > 0 && fee < p.ask*.88){ if (fee >= p.ask*.7){ p.counter = roundTM(p.ask*(.95 + Math.random()*.1)); flash = `${p.from} reject ${money(fee)} and come back asking ${money(p.counter)}.`; } else flash = `${p.from} laugh off ${money(fee)} for ${p.n}.`; return; }
   // done deal
-  if (S.mode==="dof") S.balance -= fee; else S.budget.transfer -= fee;
+  if (aiBoss()) S.balance -= fee; else S.budget.transfer -= fee;
   const signed = {...p, wage, yrs:p.age < 30 ? 4 : 2, morale:72, from:undefined, ask:undefined, interest:undefined, counter:undefined, scoutErr:undefined, refused:undefined, apps:0, g:0, a:0, rt:0};
   S.squad.push(signed); S.market = S.market.filter(x=>x.id!==id);
   S.spent = (S.spent||0) + fee;
@@ -5765,7 +6008,7 @@ function acceptOffer(oid, yes){
   const p = S.squad.find(x=>x.id===o.pid); if (!p) return;
   if (!yes){ p.morale = clamp(p.morale - (p.ovr > strOf(S.club) ? 10 : 2), 0, 99); flash = `You turn down ${o.club}. ${p.morale < 40 ? `${p.n} is unhappy about it.` : ""}`; return; }
   S.squad = S.squad.filter(x=>x.id!==p.id); S.listed = (S.listed||[]).filter(x=>x!==p.id);
-  if (S.mode==="dof") S.balance += o.fee; else S.budget.transfer += Math.round(o.fee*.75);
+  if (aiBoss()) S.balance += o.fee; else S.budget.transfer += Math.round(o.fee*.75);
   S.sold = (S.sold||0) + o.fee;
   news("club", `Sold: ${p.n}`, `${p.n} joins ${o.club} for ${money(o.fee)}.`); flash = `${p.n} sold to ${o.club} for ${money(o.fee)}.`;
   syncStrength();
@@ -5793,11 +6036,12 @@ function endOfSeason(){
   S.history.push({season:sim.season, club:S.club, tier:t, pos:me.pos, n:rows.length, pts:me.pts, w:me.w, d:me.d, l:me.l, gf:me.gf, ga:me.ga, outcome:league.outcome,
     cups:Object.values(S.cups).map(C=>({name:C.name, res:C.won?"Winners":C.reached||"—"})), top:scorers[0] ? {n:scorers[0].n, g:scorers[0].g} : null, poty:best ? best.n : null, conf:Math.round(S.board.conf), target:S.obj.pos});
   S.lastFinish = {pos:me.pos, n:rows.length};
+  ownerSeasonEnd();
   S.review = {sim, me, verdict, rows, moved:sim.moved, scorer:scorers[0], poty:best};
   // manager market: sackings elsewhere, your contract, job offers
   managerMarketTurn(sim);
   S.phase = "review";
-  if (S.board.conf < 15){ S.sacked = true; news("bad", "Sacked", "The board have decided to make a change."); }
+  if (S.board.conf < 15 && S.mode!=="owner"){ S.sacked = true; news("bad", "Sacked", "The board have decided to make a change."); }
   S.jobs = genJobs(S.sacked);
 }
 function managerMarketTurn(sim){
@@ -5821,14 +6065,14 @@ function takeJob(club){
   S.mm[old] = {name:"(vacant)", style:pick(Object.keys(STYLES)), seasons:0, rating:3}; delete S.mm[club];
   S.club = club; S.squad = genSquad(club); S.pins = []; S.dropped = []; S.listed = []; S.sacked = false; S.board.conf = 62; S.boss.yrs = 3;
   S.spent = 0; S.sold = 0;
-  if (S.mode==="dof"){ const c = TIERS[tierOf(club)].country, [f,l] = MGR_NAMES[c] || MGR_NAMES.England; S.coach = {name:pick(f)+" "+pick(l), style:pick(Object.keys(STYLES)), form:pick(Object.keys(FORMATIONS)), rating:3, wage:roundWage(TIERS[tierOf(club)].floor*3), yrs:2, trust:60}; S.tactics = {form:S.coach.form, style:S.coach.style}; S.balance = 0; }
+  if (aiBoss()){ const c = TIERS[tierOf(club)].country, [f,l] = MGR_NAMES[c] || MGR_NAMES.England; S.coach = {name:pick(f)+" "+pick(l), style:pick(Object.keys(STYLES)), form:pick(Object.keys(FORMATIONS)), rating:3, wage:roundWage(TIERS[tierOf(club)].floor*3), yrs:2, trust:60}; S.tactics = {form:S.coach.form, style:S.coach.style}; S.balance = 0; }
   news("club", `New job: ${club}`, `You leave ${old} and take charge at ${club}.`);
 }
 function nextSeason(){
   if (S.sacked && !S.jobOk){ return; }
   developSquad(); retireAndExpire();
   S.season++; S.boss.age++; S.boss.yrs--;
-  if (S.mode==="dof" && S.coach){ S.coach.yrs--; if (S.coach.yrs<=0){ news("club", "Coach's contract", `${S.coach.name}'s deal has run out. He stays on a rolling deal until you decide.`); S.coach.yrs = 1; } }
+  if (aiBoss() && S.coach){ S.coach.yrs--; if (S.coach.yrs<=0){ news("club", "Coach's contract", `${S.coach.name}'s deal has run out. He stays on a rolling deal until you decide.`); S.coach.yrs = 1; } }
   // revenue and prize money for the director
   if (S.mode==="dof"){ const T = TIERS[tierOf(S.club)]; const prize = roundTM(T.ceil*.15*(1 - (S.lastFinish.pos-1)/S.lastFinish.n)); S.balance += prize - wageBill()*52*.15; news("club", "Season accounts", `Prize money and TV: ${money(prize)}. Balance after wages: ${money(Math.round(S.balance))}.`); }
   S.review = null; S.jobs = null; S.jobOk = false; S.phase = "preseason";
@@ -5843,20 +6087,20 @@ function renderClub(){
   if (!S) return renderClubCreate();
   const m = meta(S.club), t = tierOf(S.club), T = TIERS[t];
   $("#bandRight").innerHTML = `<span class="season-tag">${seasonLabel(S.season)}</span><button class="btn ghost" data-act="hub">Modes</button>`;
-  const mgrMode = S.mode==="manager";
-  const tabs = [["home","Matchday"],["squad","Squad"],[mgrMode?"tactics":"staff", mgrMode?"Tactics":"Staff"],["market","Transfers"],["league","League"],["club","Club"]];
+  const mgrMode = S.mode==="manager", own = S.mode==="owner";
+  const tabs = own ? [["home","Matchday"],["biz","Business"],["staff","Staff"],["squad","Squad"],["market","Transfers"],["league","League"],["club","Club"]] : [["home","Matchday"],["squad","Squad"],[mgrMode?"tactics":"staff", mgrMode?"Tactics":"Staff"],["market","Transfers"],["league","League"],["club","Club"]];
   if (!tabs.some(x=>x[0]===ctab)) ctab = "home";
-  const body = ctab==="home" ? clubHome() : ctab==="squad" ? squadPanel() : ctab==="tactics" ? tacticsPanel() : ctab==="staff" ? staffPanel() : ctab==="market" ? marketPanel() : ctab==="league" ? leaguePanel() : clubHistPanel();
+  const body = ctab==="home" ? clubHome() : ctab==="squad" ? squadPanel() : ctab==="tactics" ? tacticsPanel() : ctab==="staff" ? staffPanel() : ctab==="biz" ? businessPanel() : ctab==="market" ? marketPanel() : ctab==="league" ? leaguePanel() : clubHistPanel();
   const conf = Math.round(S.board.conf), offersN = (S.offers||[]).length;
   $("#app").innerHTML = `${flash?`<p class="ref" role="status" style="margin:0 0 18px">${esc(flash)}</p>`:""}
   <div class="board">
     <div class="col">
       <section class="panel card clubcard">
-        <div class="cc-top" style="--c1:${m.c1};--c2:${m.c2}">${crest(m)}<div><div class="cc-role">${mgrMode?"Manager":"Director of Football"}</div><div class="cc-name">${esc(S.boss.name)}</div></div></div>
+        <div class="cc-top" style="--c1:${m.c1};--c2:${m.c2}">${crest(m)}<div><div class="cc-role">${mgrMode?"Manager":own?"Owner":"Director of Football"}</div><div class="cc-name">${esc(S.boss.name)}</div></div></div>
         <div class="card-body">
           <p class="pname" style="font-size:28px">${esc(S.club)}</p>
           <div class="label">${esc(T.name)} · ${esc(T.country)}</div>
-          <div class="loyal"><span class="label">Board confidence · ${conf>=75?"Delighted":conf>=55?"Content":conf>=35?"Uneasy":conf>=20?"Concerned":"On the brink"}</span><div class="meter ${conf<30?"bad":""}"><span style="width:${conf}%"></span></div></div>
+          <div class="loyal"><span class="label">${S.mode==="owner"?"Supporters' trust":"Board confidence"} · ${conf>=75?"Delighted":conf>=55?"Content":conf>=35?"Uneasy":conf>=20?"Concerned":"On the brink"}</span><div class="meter ${conf<30?"bad":""}"><span style="width:${conf}%"></span></div></div>
           <div class="facts">
             <div class="fact"><div class="label">Team OVR</div><div class="v">${Math.round(strOf(S.club))}</div></div>
             <div class="fact"><div class="label">Position</div><div class="v">${S.phase==="review"&&S.review?ord(S.review.me.pos):myPos()?ord(myPos()):"—"}</div></div>
@@ -5867,7 +6111,7 @@ function renderClub(){
             <div class="fact"><div class="label">Wages</div><div class="v" style="font-size:15px">${wageTxt(wageBill())}</div></div>
             <div class="fact"><div class="label">Record</div><div class="v" style="font-size:17px">${S.boss.games?Math.round(S.boss.wins/S.boss.games*100)+"%":"—"}</div></div>
           </div>
-          ${S.mode==="dof"&&S.coach?`<div class="label">Head coach · ${esc(S.coach.name)} · ${"★".repeat(S.coach.rating)}${"☆".repeat(5-S.coach.rating)} · ${STYLES[S.coach.style].n}</div>`:""}
+          ${aiBoss()&&S.coach?`<div class="label">Head coach · ${esc(S.coach.name)} · ${"★".repeat(S.coach.rating)}${"☆".repeat(5-S.coach.rating)} · ${STYLES[S.coach.style].n}</div>`:""}
           <div class="label">${S.tactics.form} · ${STYLES[S.tactics.style].n}</div>
         </div>
       </section>
@@ -5888,13 +6132,13 @@ function renderClubCreate(){
   const d = clubDraft || (clubStartNew(MODE), clubDraft);
   $("#bandRight").innerHTML = `<button class="btn ghost" data-act="hub">Modes</button>`;
   const m = meta(d.club), t = (()=>{ for (const k of LEAGUES) if (TIER_LISTS[k].includes(d.club)) return k; return 2; })();
-  const dof = d.mode==="dof";
+  const dof = d.mode!=="manager", own = d.mode==="owner";
   $("#app").innerHTML = `<div class="board">
-    <div class="col"><section class="panel card clubcard"><div class="cc-top" style="--c1:${m.c1};--c2:${m.c2}">${crest(m)}<div><div class="cc-role">${dof?"Director of Football":"Manager"}</div><div class="cc-name">${esc(d.name||"You")}</div></div></div>
+    <div class="col"><section class="panel card clubcard"><div class="cc-top" style="--c1:${m.c1};--c2:${m.c2}">${crest(m)}<div><div class="cc-role">${own?"Owner":dof?"Director of Football":"Manager"}</div><div class="cc-name">${esc(d.name||"You")}</div></div></div>
       <div class="card-body"><p class="pname" style="font-size:28px">${esc(d.club)}</p><div class="label">${esc(TIERS[t].name)} · ${esc(m.nick||"")}</div><p class="hint">${esc(m.bio||"")}</p></div></section></div>
     <div class="col"><section class="panel">
-      <h2>${dof?"Take the director's chair":"Take the dugout"}</h2>
-      <p class="hint">${dof?"You run football operations: hire the head coach, buy and sell players, fund the academy and answer to the board. The coach picks the team.":"You pick the team, the shape and the style, make the calls during matches and handle transfers. Results decide how long you last."}</p>
+      <h2>${own?"Buy a football club":dof?"Take the director's chair":"Take the dugout"}</h2>
+      <p class="hint">${own?"You own the club. Set ticket prices, build the stadium, take on investors, choose the manager and how much he can spend. Go bust and you lose it.":dof?"You run football operations: hire the head coach, buy and sell players, fund the academy and answer to the board. The coach picks the team.":"You pick the team, the shape and the style, make the calls during matches and handle transfers. Results decide how long you last."}</p>
       <form id="clubForm" class="col" style="gap:14px;margin-top:10px">
         <div class="grid-form">
           <div class="field"><label for="cd-name">Your name</label><input id="cd-name" data-ck="name" value="${esc(d.name)}" maxlength="28" autocomplete="off"></div>
@@ -5905,10 +6149,10 @@ function renderClubCreate(){
         <div class="grid-form">
           <div class="field"><label for="cd-form">${dof?"Coach's formation":"Formation"}</label><select id="cd-form" data-ck="form">${Object.keys(FORMATIONS).map(f=>`<option ${f===d.form?"selected":""}>${f}</option>`).join("")}</select></div>
           <div class="field"><label for="cd-style">${dof?"Coach's style":"Playing style"}</label><select id="cd-style" data-ck="style">${Object.entries(STYLES).map(([k,s])=>`<option value="${k}" ${k===d.style?"selected":""}>${s.n}</option>`).join("")}</select></div>
-          ${dof?`<div class="field"><label for="cd-phil">Club philosophy</label><select id="cd-phil" data-ck="philosophy">${[["balanced","Balanced"],["youth","Youth first"],["winnow","Win now"],["moneyball","Moneyball"]].map(([k,l])=>`<option value="${k}" ${k===d.philosophy?"selected":""}>${l}</option>`).join("")}</select></div>`:""}
+          ${dof&&!own?`<div class="field"><label for="cd-phil">Club philosophy</label><select id="cd-phil" data-ck="philosophy">${[["balanced","Balanced"],["youth","Youth first"],["winnow","Win now"],["moneyball","Moneyball"]].map(([k,l])=>`<option value="${k}" ${k===d.philosophy?"selected":""}>${l}</option>`).join("")}</select></div>`:""}
         </div>
         <p class="hint">${esc(STYLES[d.style].d)}</p>
-        <div class="row"><button class="btn primary" type="submit">Start ${dof?"as director":"as manager"}</button><button class="btn" type="button" data-act="cd-rand">Random club</button><span class="err" id="clubErr" role="alert"></span></div>
+        <div class="row"><button class="btn primary" type="submit">Start ${own?"as owner":dof?"as director":"as manager"}</button><button class="btn" type="button" data-act="cd-rand">Random club</button><span class="err" id="clubErr" role="alert"></span></div>
       </form>
     </section></div></div>`;
 }
@@ -5939,8 +6183,9 @@ function clubHome(){
     </section>`;
   }
   const lastR = (S.results||[]).slice(-1)[0];
-  return `${live?livePanel():main}
+  return `${presserPanel()}${live?livePanel():main}
     ${lastR && !live ? lastResultPanel(lastR) : ""}
+    ${feedPanel()}
     <section class="panel"><h2>News</h2><div class="inbox">${(S.news||[]).slice(-8).reverse().map(n=>`<div class="msg-item k-${n.kind==="good"?"good":n.kind==="bad"?"bad":"club"}"><span class="msg-ic">${n.kind==="good"?"✓":n.kind==="bad"?"!":"i"}</span><div><div class="msg-t">${esc(n.title)}</div><p>${esc(n.text)}</p></div></div>`).join("")}</div></section>`;
 }
 function lastResultPanel(r){
@@ -5960,7 +6205,7 @@ function runLive(){
   clearInterval(liveTimer);
   liveTimer = setInterval(()=>{
     if (!live || live.paused || live.pre) return;
-    for (let i=0;i<live.speed;i++){ liveStep(live); if (live.done) break;
+    for (let i=0;i<live.speed;i++){ liveStep(live); if (live.pending){ const k = live.pending; live.pending = null; managerMoment(live, k); break; } if (live.done) break;
       if (S.mode==="manager" && live.min===45 && !live.ht){ live.ht = true; live.paused = true; live.prompt = "ht"; break; }
       if (S.mode==="manager" && live.min===70 && !live.d70){ live.d70 = true; live.paused = true; live.prompt = "70"; break; } }
     if (live.done){ clearInterval(liveTimer); live.prompt = "ft"; live.paused = true; }
@@ -6018,13 +6263,14 @@ function squadPanel(){
     </tbody></table></div></section>`;
 }
 /* ---------- tactics (manager) ---------- */
+function plansPanelWrap(h){ return h + plansPanel(); }
 function tacticsPanel(){
   const xi = pickXI(S.squad, S.tactics.form, S.pins);
-  return `<section class="panel"><h2>Tactics</h2>
+  return plansPanelWrap(`<section class="panel"><h2>Tactics</h2>
     <h3>Formation</h3><div class="chips">${Object.keys(FORMATIONS).map(f=>`<button class="chip ${S.tactics.form===f?"on":""}" type="button" data-act="tc-form" data-k="${f}">${f}</button>`).join("")}</div>
     <h3>Style</h3><div class="styles">${Object.entries(STYLES).map(([k,s])=>`<button class="stylecard ${S.tactics.style===k?"on":""}" type="button" data-act="tc-style" data-k="${k}"><b>${s.n}</b><span>${s.d}</span><i>Beats ${STYLES[s.beats].n.toLowerCase()}</i></button>`).join("")}</div>
     <h3>Your XI · team OVR ${Math.round(teamStrength())}</h3>${pitchSVG(xi)}
-  </section>`;
+  </section>`);
 }
 const SLOT_XY = {
   "4-3-3":[[50,92],[15,72],[38,76],[62,76],[85,72],[50,58],[32,46],[68,46],[18,22],[50,14],[82,22]],
@@ -6065,10 +6311,10 @@ function marketPanel(){
   const offers = (S.offers||[]).map(o=>{ const p = S.squad.find(x=>x.id===o.pid); if (!p) return ""; return `<div class="offerrow"><span><b>${esc(o.club)}</b> bid <b>${money(o.fee)}</b> for ${esc(p.n)} (${p.pos}, ${p.ovr}, value ${money(p.val)})</span><span class="row"><button class="btn small primary" type="button" data-act="of-yes" data-k="${o.id}">Accept</button><button class="btn small" type="button" data-act="of-no" data-k="${o.id}">Reject</button></span></div>`; }).join("");
   let list = (S.market||[]).slice(); if (mkFilter.pos!=="all") list = list.filter(p=>p.pos===mkFilter.pos); if (mkFilter.q) list = list.filter(p=>p.n.toLowerCase().includes(mkFilter.q.toLowerCase()));
   list.sort((a,b)=> mkFilter.sort==="age" ? a.age-b.age : mkFilter.sort==="price" ? a.ask-b.ask : mkFilter.sort==="pot" ? b.pot-a.pot : b.ovr-a.ovr);
-  const funds = S.mode==="dof" ? S.balance : S.budget.transfer;
+  const funds = aiBoss() ? S.balance : S.budget.transfer;
   return `${offers?`<section class="panel"><h2>Bids for your players</h2><div class="col" style="gap:8px">${offers}</div></section>`:""}
   <section class="panel"><h2>Transfer market</h2>
-    <p class="hint">${open?`Window open. ${S.mode==="dof"?"Balance":"Budget"}: <b>${money(Math.max(0,Math.round(funds)))}</b>. Wage bill ${wageTxt(wageBill())} of ${wageTxt(S.budget.wageCap)}. Type a fee (like 4.5m or 600k) and bid.`:"The window is shut. It opens in pre-season and in January."}</p>
+    <p class="hint">${open?`Window open. ${aiBoss()?"Balance":"Budget"}: <b>${money(Math.max(0,Math.round(funds)))}</b>. Wage bill ${wageTxt(wageBill())} of ${wageTxt(S.budget.wageCap)}. Type a fee (like 4.5m or 600k) and bid.`:"The window is shut. It opens in pre-season and in January."}</p>
     <div class="row" style="margin-bottom:10px"><select id="mk-pos" aria-label="Position">${["all",...Object.keys(ADJ)].map(p=>`<option ${mkFilter.pos===p?"selected":""} value="${p}">${p==="all"?"All positions":p}</option>`).join("")}</select>
       <select id="mk-sort" aria-label="Sort by">${[["ovr","Best now"],["pot","Best potential"],["age","Youngest"],["price","Cheapest"]].map(([k,l])=>`<option value="${k}" ${mkFilter.sort===k?"selected":""}>${l}</option>`).join("")}</select>
       <input id="mk-q" placeholder="Search names" value="${esc(mkFilter.q)}" style="max-width:200px"></div>
@@ -6120,8 +6366,8 @@ document.addEventListener("click", e=>{
   if (a==="cd-rand"){ clubDraft.club = randomClub(clubDraft.club); renderClubCreate(); return; }
   if (!S) return;
   if (a==="ctab"){ ctab = k; render(); }
-  else if (a==="c-start"){ S.phase = "season"; S.market = []; S.offers = []; news("club", "The season is under way", "The summer window has closed."); done(); }
-  else if (a==="c-window-close"){ S.phase = "season"; S.market = []; S.offers = []; S.ci++; done(); }
+  else if (a==="c-start"){ ownerAutoTransfers(); S.phase = "season"; S.market = []; S.offers = []; news("club", "The season is under way", "The summer window has closed."); done(); }
+  else if (a==="c-window-close"){ ownerAutoTransfers(); S.phase = "season"; S.market = []; S.offers = []; S.ci++; done(); }
   else if (a==="c-sim"){ simToNext(); done(); }
   else if (a==="c-simwin"){ let g = 0; while (g++ < 200){ const ev = nextFixture(); if (!ev){ endOfSeason(); break; } if (ev.type==="window"){ simToNext(); break; } resolveEvent(); afterMatchChecks(); if (S.sacked) break; } done(); }
   else if (a==="c-end"){ endOfSeason(); done(); }
@@ -6140,7 +6386,7 @@ document.addEventListener("click", e=>{
   else if (a==="sq-drop"){ S.dropped = (S.dropped||[]).includes(k) ? S.dropped.filter(x=>x!==k) : [...(S.dropped||[]), k]; S.pins = (S.pins||[]).filter(x=>x!==k); syncStrength(); done(); }
   else if (a==="sq-renew"){ renewPlayer(k); done(); }
   else if (a==="sq-list"){ S.listed = (S.listed||[]).includes(k) ? S.listed.filter(x=>x!==k) : [...(S.listed||[]), k]; done(); }
-  else if (a==="sq-release"){ if (b.dataset.sure!=="1"){ b.dataset.sure = "1"; b.textContent = "Sure?"; return; } const p = S.squad.find(x=>x.id===k); if (S.squad.length <= 16){ flash = "You need at least 16 players."; done(); return; } S.squad = S.squad.filter(x=>x.id!==k); const pay = p.wage*52*Math.max(0,p.yrs)*.5; if (S.mode==="dof") S.balance -= pay; else S.budget.transfer = Math.max(0, S.budget.transfer - pay); flash = `${p.n} released. Pay-off: ${money(pay)}.`; syncStrength(); done(); }
+  else if (a==="sq-release"){ if (b.dataset.sure!=="1"){ b.dataset.sure = "1"; b.textContent = "Sure?"; return; } const p = S.squad.find(x=>x.id===k); if (S.squad.length <= 16){ flash = "You need at least 16 players."; done(); return; } S.squad = S.squad.filter(x=>x.id!==k); const pay = p.wage*52*Math.max(0,p.yrs)*.5; if (aiBoss()) S.balance -= pay; else S.budget.transfer = Math.max(0, S.budget.transfer - pay); flash = `${p.n} released. Pay-off: ${money(pay)}.`; syncStrength(); done(); }
   else if (a==="tc-form"){ S.tactics.form = k; syncStrength(); done(); }
   else if (a==="tc-style"){ S.tactics.style = k; syncStrength(); done(); }
   else if (a==="mk-free"){ bid(k, "0"); done(); }
@@ -6149,6 +6395,354 @@ document.addEventListener("click", e=>{
   else if (a==="st-up"){ const lvl = S.fac[k]+1, cost = roundTM(TIERS[tierOf(S.club)].ceil*.04*lvl); if (S.balance < cost){ flash = `That costs ${money(cost)}. You have ${money(Math.round(S.balance))}.`; done(); return; } S.balance -= cost; S.fac[k] = lvl; flash = `${k[0].toUpperCase()+k.slice(1)} upgraded to level ${lvl}.`; done(); }
   else if (a==="st-phil"){ S.philosophy = k; done(); }
 });
+
+/* =====================================================================
+   3.1 · features
+   Online leaderboard · pass-and-play and live shootouts · press & fans ·
+   agent, sponsors, boots and a rival for Player Career · training plans,
+   set pieces and 3D penalty calls for Manager · Club Owner mode
+   ===================================================================== */
+MODES.owner = {key:"efp-owner-v1", doc:"save-owner", name:"Club Owner", short:"Owner"};
+const aiBoss = () => S && (S.mode==="dof" || S.mode==="owner");
+
+/* ================= PLATFORM: shared db, names, voice, rooms ================= */
+const NET = {db:null, user:null, me:null, tts:null, room:null, ready:false, lb:[], names:{}};
+(async()=>{
+  if (!window.claude || !window.claude.use) return;
+  try{ NET.tts = await window.claude.use("tts"); if (NET.tts) G3.setTTS(NET.tts); }catch(e){}
+  try{ NET.db = await window.claude.use("db"); NET.user = await window.claude.use("user"); if (NET.user) NET.me = await NET.user.id(); }catch(e){}
+  try{ NET.room = await window.claude.use("room"); }catch(e){}
+  NET.ready = true; lbRefresh();
+})();
+async function lbRefresh(){
+  if (!NET.db || !NET.me) return;
+  try{ const snap = await NET.db.collection("lb").limit(200).get(); NET.lb = snap.docs.map(d=>({id:d.id, ...d.data()}));
+    if (NET.user && NET.user.profiles){ const ps = await NET.user.profiles(NET.lb.map(r=>r.id)); NET.lb.forEach(r=>{ NET.names[r.id] = (ps[r.id] && ps[r.id].name) || ""; }); }
+    const box = document.getElementById("lbBox"); if (box) box.outerHTML = lbPanel();
+  }catch(e){}
+}
+async function lbSubmit(id, score, daily){
+  if (!NET.db || !NET.me) return;
+  try{ const ref = NET.db.doc("lb/"+NET.me), snap = await ref.get(), cur = snap.exists ? snap.data() : {best:{}};
+    const best = {...(cur.best||{})}; if (score > (best[id]||0)) best[id] = score;
+    const out = {best, updated:Date.now(), stars:ARENA.reduce((s,c)=>s+starsFor(c, best[c.id]||0), 0)};
+    if (daily){ const d = todayStr(); const prev = cur.daily && cur.daily.date===d ? cur.daily.score : -1; out.daily = {date:d, id, score:Math.max(prev, score)}; } else if (cur.daily) out.daily = cur.daily;
+    await ref.set(out); lbRefresh();
+  }catch(e){}
+}
+function lbPanel(){
+  if (!NET.db) return `<div id="lbBox"></div>`;
+  const d = todayStr(), dc = dailyChallenge(), nm = id => id===NET.me ? "You" : (NET.names[id] || "A player");
+  const daily = NET.lb.filter(r=>r.daily && r.daily.date===d).sort((a,b)=>b.daily.score-a.daily.score).slice(0, 10);
+  const stars = NET.lb.slice().sort((a,b)=>(b.stars||0)-(a.stars||0)).slice(0, 10);
+  const row = (r, i, v) => `<li class="${r.id===NET.me?"me":""}"><span class="lb-pos">${i+1}</span><span class="lb-who"><b class="lbn" data-id="${esc(r.id)}">${esc(nm(r.id))}</b></span><span class="lb-val">${esc(String(v))}</span></li>`;
+  return `<div id="lbBox" class="lbgrid"><div><h3>Today's ${esc(dc.n.toLowerCase())}</h3>${daily.length?`<ol class="lb">${daily.map((r,i)=>row(r,i,r.daily.score)).join("")}</ol>`:`<p class="empty">Nobody's posted a score today. Be first.</p>`}</div>
+    <div><h3>Arena stars</h3>${stars.length?`<ol class="lb">${stars.map((r,i)=>row(r,i,(r.stars||0)+"★")).join("")}</ol>`:`<p class="empty">No stars banked yet.</p>`}</div>
+    <p class="hint" style="grid-column:1/-1">Leaderboards are shared with everyone who can open this game. Share it with friends from the Share menu to compete.</p></div>`;
+}
+
+/* ================= TWO PLAYERS ================= */
+// pass and play: one phone, the keeper picks a dive in secret, then the shooter shoots
+async function passAndPlay(){
+  const th = ARENA_THEME(); await G3.open(th);
+  const names = ["Player 1","Player 2"], goals = [[],[]];
+  const done = () => { const a = goals[0].filter(Boolean).length, b = goals[1].filter(Boolean).length, n0 = goals[0].length, n1 = goals[1].length;
+    if (n0 >= 5 && n1 >= 5 && n0===n1) return a!==b; // after 5 each, sudden death
+    if (n0 <= 5 && n1 <= 5){ const left0 = 5-n0, left1 = 5-n1; if (a + left0 < b || b + left1 < a) return true; } return false; };
+  let k = 0;
+  const sc = () => `${names[0]} ${goals[0].filter(Boolean).length} – ${goals[1].filter(Boolean).length} ${names[1]}`;
+  while (!done() && k < 30){
+    const shooter = k % 2, keeper = 1 - shooter;
+    const i = await G3.card(`<div class="g3-kick">${esc(sc())}</div><h3>${names[keeper]} in goal</h3><p>${names[shooter]}, look away. ${names[keeper]}, pick your dive. It stays secret.</p>`, ["Dive left","Stay central","Dive right"]);
+    const dir = [-1,0,1][i];
+    await G3.card(`<div class="g3-kick">${esc(sc())}</div><h3>${names[shooter]} to shoot</h3><p>Hand it over. The keeper has chosen.</p>`, ["Take the penalty"]);
+    const r = await G3.play({kind:"shot", penalty:true, keeperGuess:{dir}, ball:[0,-41.5], theme:shooter ? {...th, c1:th.awayC1, c2:th.awayC2, awayC1:th.c1} : th, intro:false, title:`${names[shooter]} · penalty ${goals[shooter].length+1}`, score:sc(), skill:70, number:shooter?7:9, surname:names[shooter]});
+    if (!r || r.aborted) return;
+    goals[shooter].push(!!r.goal); k++;
+  }
+  const a = goals[0].filter(Boolean).length, b = goals[1].filter(Boolean).length;
+  await G3.card(`<div class="g3-kick">Full time</div><h3>${a>b?names[0]:names[1]} wins</h3><p>${esc(sc())} after ${Math.max(goals[0].length, goals[1].length)} kicks each.</p>`, ["Done"]);
+  G3.close();
+}
+// live duel: two devices, same room code, five penalties each against the AI keeper; scores travel by presence
+const DUEL = {code:"", room:null, peers:[], mine:{pens:[], done:false}};
+async function duelJoin(code){
+  if (!NET.room) { flash = "Live duels need the game opened in Claude."; render(); return; }
+  code = String(code||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6); if (code.length < 3){ flash = "Pick a code of at least 3 letters or numbers and share it."; render(); return; }
+  try{ if (DUEL.room) DUEL.room.leave(); DUEL.room = await NET.room.join("duel-"+code); DUEL.code = code; DUEL.mine = {pens:[], done:false};
+    DUEL.room.onPeers(ps=>{ DUEL.peers = ps; const el = document.getElementById("duelBox"); if (el) el.outerHTML = duelPanel(); });
+    DUEL.room.presence({pens:[], done:false, tag:(S&&S.player&&S.player.name)||"Player"}); flash = `In room ${code}. When you're both here, take your five.`; render();
+  }catch(e){ flash = "Couldn't join that room."; render(); }
+}
+async function duelPlay(){
+  if (!DUEL.room) return; const th = ARENA_THEME(); DUEL.mine = {pens:[], done:false};
+  for (let i=0;i<5;i++){
+    const r = await G3.play({kind:"shot", penalty:true, ball:[0,-41.5], theme:th, intro: i===0 ? "Five penalties. Your opponent is taking theirs right now." : false, title:`Live duel · penalty ${i+1} of 5`, score:`You ${DUEL.mine.pens.filter(Boolean).length} · Them ${duelOpp().score}`, skill:70, diff:.6, skippable:false});
+    if (!r || r.aborted){ G3.close(); render(); return; }
+    DUEL.mine.pens.push(!!r.goal); try{ DUEL.room.presence({pens:DUEL.mine.pens, done:i===4, tag:(S&&S.player&&S.player.name)||"Player"}); }catch(e){}
+  }
+  DUEL.mine.done = true; G3.close(); render();
+}
+function duelOpp(){ const o = (DUEL.peers||[]).find(p=>!p.you && p.state); const pens = o && Array.isArray(o.state.pens) ? o.state.pens.slice(0,5).map(Boolean) : []; return {here:!!o, pens, score:pens.filter(Boolean).length, done:!!(o && o.state.done)}; }
+function duelPanel(){
+  if (!NET.room) return `<div id="duelBox"></div>`;
+  const o = duelOpp(), me = DUEL.mine.pens.filter(Boolean).length, dots = a => [0,1,2,3,4].map(i=>`<i class="pd ${a[i]===true?"g":a[i]===false?"m":""}"></i>`).join("");
+  return `<div id="duelBox" class="duel"><h3>Live duel</h3>
+    ${DUEL.room ? `<p class="hint">Room <b>${esc(DUEL.code)}</b> · ${o.here?"opponent connected":"waiting for your opponent to join with the same code"}</p>
+      <div class="duel-sc"><div><span class="label">You</span><div class="pens">${dots(DUEL.mine.pens)}</div><b>${me}</b></div><div><span class="label">Them</span><div class="pens">${dots(o.pens)}</div><b>${o.score}</b></div></div>
+      ${DUEL.mine.done && o.done ? `<p class="pill ${me>o.score?"up":me<o.score?"down":""}">${me>o.score?"You win!":me<o.score?"They win":"Level. Go again for sudden death."}</p>`:""}
+      <div class="row"><button class="btn primary" type="button" data-act="duel-play" ${DUEL.mine.done?"":""}>${DUEL.mine.pens.length?"Take five again":"Take your five"}</button><button class="btn small" type="button" data-act="duel-leave">Leave</button></div>`
+    : `<p class="hint">Play a friend on another device. Both type the same code, then take five penalties each. Scores update live.</p>
+      <form class="row" id="duelForm"><input id="duelCode" maxlength="6" placeholder="Code, e.g. JOSH7" style="max-width:180px" autocomplete="off"><button class="btn primary" type="submit">Join</button></form>`}
+  </div>`;
+}
+
+/* ================= PRESS & FANS (all modes) ================= */
+const PRESS_Q = {
+  win:["A big result today. What made the difference?","Are you starting to believe this season could be special?","Your performance stood out. How did it feel out there?"],
+  loss:["A painful one. What went wrong?","Are you worried about the run you're on?","The fans let you hear it at the end. Your response?"],
+  big:["Bigger clubs are said to be watching. Are you going anywhere?","There's talk of an international call-up. Ready?","The board are under pressure to spend. Is that your message?"]
+};
+const ANSWERS = [
+  {k:"humble", l:"Stay humble", d:{morale:2, fans:1, media:0, board:1}},
+  {k:"bold", l:"Talk it up", d:{morale:4, fans:3, media:3, board:-1}},
+  {k:"deflect", l:"Deflect", d:{morale:0, fans:-1, media:-2, board:0}},
+  {k:"fiery", l:"Fire a shot", d:{morale:-3, fans:4, media:4, board:-3}}
+];
+const HANDLES = ["@TerraceTalk","@AwayDaysOnly","@StatsBoy","@Ultras_88","@TheFanzine","@BoxToBoxPod","@xG_Andy","@MatchdayMeg","@PieAtHalfTime","@OldSkoolTerraces"];
+function feedPush(text, mood){ (S.feed ||= []).push({s:seasonLabel(S.season), h:pick(HANDLES), t:text, m:mood||0}); if (S.feed.length > 40) S.feed.shift(); }
+function maybePresser(kind, ctx){
+  if (S.presser || Math.random() > (kind==="big" ? .9 : .4)) return;
+  const qs = shuffle(PRESS_Q[kind]).slice(0, 2);
+  S.presser = {kind, qs, i:0, ctx:ctx||""};
+}
+function answerPresser(k){
+  const P = S.presser; if (!P) return; const a = ANSWERS.find(x=>x.k===k); if (!a) return;
+  S.fans = clamp((S.fans ?? 55) + a.d.fans*1.5, 0, 100); S.media = clamp((S.media ?? 50) + a.d.media*1.5, 0, 100);
+  if (isClubMode()){ S.squad.forEach(p=>p.morale = clamp(p.morale + a.d.morale, 5, 99)); S.board.conf = clamp(S.board.conf + a.d.board, 0, 100); S.boss.rep = clamp(S.boss.rep + a.d.media*.3, 0, 100); }
+  feedPush(pick({humble:["Proper class in that presser. Respect.","No arrogance, just graft. Love it."], bold:["Now THAT is confidence. Let's go!","Big words. Better back them up."], deflect:["Said absolutely nothing. Classic.","Media trained to death."], fiery:["Finally someone says it! 🔥","That's going to cause a storm…"]}[k]), a.d.fans);
+  P.i++; if (P.i >= P.qs.length){ S.presser = null; flash = `Press conference over. Fans ${a.d.fans>=0?"warm to":"cool on"} you; the media ${a.d.media>0?"love the headlines":"found it dull"}.`; }
+  save(); render();
+}
+function presserPanel(){
+  const P = S.presser; if (!P) return "";
+  return `<section class="panel presser"><div class="md-kick">Press conference${P.ctx?` · ${esc(P.ctx)}`:""} · question ${P.i+1} of ${P.qs.length}</div><h2 style="text-transform:none">“${esc(P.qs[P.i])}”</h2>
+    <div class="answers">${ANSWERS.map(a=>`<button class="ans" type="button" data-act="press" data-k="${a.k}"><b>${a.l}</b><span>${a.k==="humble"?"Credit the group":a.k==="bold"?"Back yourself, loudly":a.k==="deflect"?"Give them nothing":"Call someone out"}</span></button>`).join("")}</div></section>`;
+}
+function feedPanel(){
+  const f = (S.feed||[]).slice(-6).reverse(); if (!f.length) return "";
+  return `<section class="panel"><h2>Fan feed</h2><div class="meters2"><div><span class="label">Fans</span><div class="meter"><span style="width:${Math.round(S.fans??55)}%"></span></div></div><div><span class="label">Media</span><div class="meter trust"><span style="width:${Math.round(S.media??50)}%"></span></div></div></div>
+    <div class="feed">${f.map(p=>`<div class="post ${p.m>0?"pos":p.m<0?"neg":""}"><b>${esc(p.h)}</b><p>${esc(p.t)}</p></div>`).join("")}</div></section>`;
+}
+
+/* ================= PLAYER CAREER: agent, sponsors, boots, rival ================= */
+const AGENTS = {none:{n:"No agent", fee:0, slots:1, d:"You negotiate alone. One sponsor slot."}, local:{n:"Local agent", fee:.05, slots:2, d:"Takes 5%. Two sponsor slots and slightly better deals."}, super:{n:"Super-agent", fee:.1, slots:3, d:"Takes 10%. Three slots and the biggest brands, once you're famous enough."}};
+const BRANDS = [["Boots","Stryde"],["Boots","Kinetic"],["Drinks","Volt"],["Gaming","PixelPitch"],["Watches","Meridian"],["Fashion","JBP"],["Headphones","Basso"],["Food","Nourish"]];
+const BOOTS = [["#121212","Blackout"],["#f8fafc","White"],["#F5C542","Gold"],["#ef4444","Red"],["#22d3ee","Ice"],["#a3e635","Volt"],["#e879f9","Pink"],["#f97316","Orange"]];
+function fame(){ return S.player ? Math.log10(Math.max(1e5, S.value||1e5)) * 10 + (myOvr()||60)*.4 + (S.fans??55)*.15 : 0; }
+function seasonPay(){ return S.wage ? Math.round(S.wage*52) : Math.round((S.value||5e5) * .05); }
+function genSponsorOffers(){
+  const f = fame(), ag = AGENTS[S.agent||"none"], q = clamp((f - 60)/75, 0, 1) * (S.agent==="super" ? 1.2 : S.agent==="local" ? 1.08 : 1);
+  return shuffle(BRANDS).slice(0, 3).map(([type, brand])=>{ const pay = roundTM(Math.max(5000, Math.pow(10, 3.6 + q*3) * (.8 + Math.random()*.4)));
+    const cond = pick([["goals", 10 + Math.round(Math.random()*15)], ["apps", 30 + Math.round(Math.random()*15)], ["ovr", (myOvr()||60) + 2]]);
+    return {id:newPid(), type, brand, pay, bonus:roundTM(pay*.5), cond}; });
+}
+function careerExtrasInit(){
+  if (!S || !S.player) return;
+  S.agent ||= "none"; S.earn ||= {total:0, log:[]}; S.sp ||= {deals:[], offers:[], season:null}; S.kit ||= {boot:"#121212", sleeves:"short", unlocked:["#121212","#f8fafc"]};
+  if (S.fans==null) S.fans = 55; if (S.media==null) S.media = 50;
+  if (!S.rival) S.rival = makeRival();
+  if (S.sp.season !== S.season){ settleSeason(); S.sp.season = S.season; S.sp.offers = genSponsorOffers(); }
+}
+function settleSeason(){
+  if (S.sp.season==null) return; // first run: nothing to pay yet
+  const last = (S.history||[]).slice(-1)[0], tot = last && last.tot || {};
+  let income = seasonPay(), lines = [`Wages ${money(seasonPay())}`];
+  S.sp.deals = (S.sp.deals||[]).filter(d=>{ income += d.pay; let hit = false; const [k, v] = d.cond; hit = k==="goals" ? (tot.g||0) >= v : k==="apps" ? (tot.apps||0) >= v : (myOvr()||0) >= v; if (hit){ income += d.bonus; lines.push(`${d.brand} bonus ${money(d.bonus)}`); } d.left = (d.left ?? 2) - 1; return d.left > 0; });
+  const fee = Math.round(income * AGENTS[S.agent||"none"].fee); income -= fee; if (fee) lines.push(`Agent fee −${money(fee)}`);
+  S.earn.total += income; S.earn.log.push({s:seasonLabel(S.season-1), v:income}); if (S.earn.log.length > 25) S.earn.log.shift();
+  rivalSeason();
+}
+function makeRival(){
+  const pos = S.player.pos, clubs = (S.world.tiers[tierOf(S.club)]||[]).filter(n=>n!==S.club), club = pick(clubs) || "Rivals FC";
+  const c = TIERS[tierOf(club)].country, [f,l] = MGR_NAMES[c] || MGR_NAMES.England;
+  const tot = (S.history||[]).reduce((t,h)=>({g:t.g+(h.tot?.g||0), a:t.a+(h.tot?.a||0)}), {g:0,a:0}), r = () => .7 + Math.random()*.6;
+  return {n:pick(f)+" "+pick(l), pos, club, age:S.age + (Math.random()<.5?0:1), ovr:(myOvr()||60) + Math.round(gauss()*2), g:0, a:0, tg:Math.round(tot.g*r()), ta:Math.round(tot.a*r()), val:roundTM((S.value||5e5)*r()), hist:[]};
+}
+function rivalSeason(){
+  const R = S.rival; if (!R) return;
+  R.age++; R.ovr = clamp(R.ovr + (R.age<=22?2.5:R.age<=26?1:R.age<=29?0:-1.5) + Math.round(gauss()), 40, 96);
+  const share = GOAL_SHARE[R.pos] ?? .1, apps = 30 + Math.round(Math.random()*15), q = Math.exp((R.ovr-70)/14);
+  R.g = Math.round(apps*share*1.5*q*(.7+Math.random()*.6)); R.a = Math.round(apps*(ASSIST_SHARE[R.pos] ?? .1)*1.3*q*(.7+Math.random()*.6)); R.tg += R.g; R.ta += R.a;
+  R.val = roundTM(Math.max(1e5, R.val * (1 + (R.ovr - 70)/60 + (Math.random()-.4)*.3)));
+  if (Math.random() < .25 + Math.max(0, R.ovr-75)*.03){ const up = ALLKEYS.filter(k=>TIERS[k].pr > TIERS[tierOf(R.club)].pr); const k = pick(up.length ? up : [tierOf(R.club)]); const nc = pick(S.world.tiers[k]||[]); if (nc && nc!==S.club){ feedPush(`${R.n} completes a move to ${nc}. Your rival keeps climbing.`, 0); R.club = nc; } }
+  R.hist.push({s:seasonLabel(S.season-1), g:R.g, a:R.a, ovr:R.ovr}); if (R.hist.length>20) R.hist.shift();
+}
+function playerExtrasPanel(){
+  careerExtrasInit();
+  const ag = AGENTS[S.agent], R = S.rival, last = (S.history||[]).slice(-1)[0], tot = (S.history||[]).reduce((t,h)=>({g:t.g+(h.tot?.g||0), a:t.a+(h.tot?.a||0)}), {g:0,a:0});
+  const slots = ag.slots - S.sp.deals.length;
+  const cmp = (a, b) => a>b ? "up-t" : a<b ? "down-t" : "";
+  return `${presserPanel()}
+  <section class="panel"><h2>Agent & money</h2>
+    <div class="kv"><div><span class="label">Career earnings</span><div class="v">${money(S.earn.total)}</div></div><div><span class="label">Wages this season</span><div class="v">${money(seasonPay())}</div></div><div><span class="label">Fame</span><div class="v">${Math.round(fame())}</div></div></div>
+    <h3>Agent</h3><div class="archs">${Object.entries(AGENTS).map(([k,a])=>`<button class="arch ${S.agent===k?"on":""}" type="button" data-act="agent" data-k="${k}"><b>${a.n}</b><span>${a.d}</span></button>`).join("")}</div>
+    <h3>Sponsors · ${S.sp.deals.length} of ${ag.slots} slots used</h3>
+    ${S.sp.deals.length?`<div class="col" style="gap:6px">${S.sp.deals.map(d=>`<div class="offerrow"><span><b>${esc(d.brand)}</b> (${esc(d.type)}) · ${money(d.pay)} a season · bonus ${money(d.bonus)} for ${d.cond[0]==="goals"?d.cond[1]+" goals":d.cond[0]==="apps"?d.cond[1]+" appearances":"reaching "+d.cond[1]+" OVR"} · ${d.left ?? 2} season${(d.left ?? 2)>1?"s":""} left</span></div>`).join("")}</div>`:""}
+    <div class="col" style="gap:6px;margin-top:8px">${S.sp.offers.map(o=>`<div class="offerrow"><span><b>${esc(o.brand)}</b> wants you (${esc(o.type)}) · ${money(o.pay)} a season · bonus ${money(o.bonus)} for ${o.cond[0]==="goals"?o.cond[1]+" goals":o.cond[0]==="apps"?o.cond[1]+" apps":"reaching "+o.cond[1]+" OVR"}${o.type==="Boots"?" · unlocks new boots":""}</span>${slots>0?`<button class="btn small primary" type="button" data-act="sp-sign" data-k="${o.id}">Sign</button>`:`<span class="pill">No free slot</span>`}</div>`).join("") || `<p class="empty">No new offers this season.</p>`}</div>
+  </section>
+  <section class="panel"><h2>Boots & kit</h2>
+    <h3>Boots</h3><div class="swatches">${BOOTS.map(([c,n])=>{ const ok = S.kit.unlocked.includes(c); return `<button class="sw ${S.kit.boot===c?"on":""}" type="button" data-act="boot" data-k="${c}" ${ok?"":"disabled"} title="${n}${ok?"":" · sign a boot deal to unlock"}" style="--c:${c}"><span>${n}</span></button>`; }).join("")}</div>
+    <h3>Sleeves</h3><div class="chips">${[["short","Short sleeves"],["long","Long sleeves"]].map(([k,l])=>`<button class="chip ${S.kit.sleeves===k?"on":""}" type="button" data-act="sleeves" data-k="${k}">${l}</button>`).join("")}</div>
+  </section>
+  ${R?`<section class="panel rival"><h2>Your rival</h2><p class="hint">${esc(R.n)} came through at the same time as you. Same position, same ambition. ${esc(R.club)} now.</p>
+    <div class="vs"><div><b>You</b><span>OVR <i class="${cmp(myOvr(),R.ovr)}">${myOvr()}</i></span><span>Career goals <i class="${cmp(tot.g,R.tg)}">${tot.g}</i></span><span>Assists <i class="${cmp(tot.a,R.ta)}">${tot.a}</i></span><span>Value <i class="${cmp(S.value,R.val)}">${money(S.value)}</i></span></div>
+      <div><b>${esc(R.n.split(" ").pop())}</b><span>OVR <i>${R.ovr}</i></span><span>Career goals <i>${R.tg}</i></span><span>Assists <i>${R.ta}</i></span><span>Value <i>${money(R.val)}</i></span></div></div></section>`:""}
+  ${feedPanel()}`;
+}
+
+/* ================= MANAGER: training plans, set pieces, penalty calls ================= */
+const PLANS = {none:"Standard", develop:"Develop (youth focus)", fitness:"Fitness (fewer injuries)", retrain:"Retrain position"};
+function plansPanel(){
+  S.plans ||= {}; S.setp ||= {corners:"far"};
+  const fit = setPieceFit();
+  return `<section class="panel"><h2>Set pieces</h2><p class="hint">Corner routine. Fit with your squad: <b class="${fit>0?"up-t":fit<0?"down-t":""}">${fit>0?"good":fit<0?"poor":"neutral"}</b>.</p>
+    <div class="chips">${[["near","Near-post flick"],["far","Far-post big men"],["short","Short and recycle"]].map(([k,l])=>`<button class="chip ${S.setp.corners===k?"on":""}" type="button" data-act="setp" data-k="${k}">${l}</button>`).join("")}</div></section>
+  <section class="panel"><h2>Individual training</h2><p class="hint">Plans apply at the end of the season. Retraining moves a player to a neighbouring position.</p>
+    <div class="tablewrap"><table class="plans stack"><thead><tr><th>Player</th><th>Pos</th><th class="n">Age</th><th>Plan</th></tr></thead><tbody>
+    ${S.squad.slice().sort((a,b)=>a.age-b.age).map(p=>{ const v = S.plans[p.id] || "none"; return `<tr><td>${esc(p.n)}</td><td>${p.pos}</td><td class="n">${p.age}</td><td><select data-plan="${p.id}" aria-label="Training plan for ${esc(p.n)}">${Object.entries(PLANS).map(([k,l])=>k==="retrain" ? (ADJ[p.pos]||[]).map(t=>`<option value="retrain:${t}" ${v==="retrain:"+t?"selected":""}>Retrain to ${t}</option>`).join("") : `<option value="${k}" ${v===k?"selected":""}>${l}</option>`).join("")}</select></td></tr>`; }).join("")}
+    </tbody></table></div></section>`;
+}
+function setPieceFit(){
+  const xi = pickXI(S.squad, S.tactics.form, S.pins).filter(x=>x.p), avg = xi.reduce((s,x)=>s+x.p.ovr,0)/Math.max(1,xi.length);
+  const cbs = xi.filter(x=>x.slot==="CB" && x.p.ovr >= avg).length, sts = xi.filter(x=>x.slot==="ST").length, mids = xi.filter(x=>["CM","CAM","CDM"].includes(x.slot)).length;
+  const c = (S.setp||{}).corners || "far";
+  return c==="far" ? (cbs>=2 ? 1 : -1) : c==="near" ? (sts>=2 ? 1 : sts===1 ? 0 : -1) : (mids>=3 ? 1 : 0);
+}
+document.addEventListener("change", e=>{ const id = e.target.dataset && e.target.dataset.plan; if (!id || !isClubMode()) return; S.plans[id] = e.target.value; save(); });
+// called from the live match: a penalty or a big chance the manager can play out in 3D
+async function managerMoment(L, kind){
+  L.paused = true; paintLive();
+  const xi = L.xi.filter(x=>x.p && x.slot!=="GK"), takers = xi.slice().sort((a,b)=>(GOAL_SHARE[b.slot]||0)*b.p.ovr - (GOAL_SHARE[a.slot]||0)*a.p.ovr).slice(0, 3).map(x=>x.p);
+  const th = {c1:meta(S.club).c1, c2:meta(S.club).c2, awayC1:meta(L.fx.opp).c1 || "#eee", awayC2:meta(L.fx.opp).c2 || "#111"};
+  if (colourClash(th.c1, th.awayC1)) th.awayC1 = "#f3f4f6";
+  const opts = kind==="pen" ? takers.map(p=>`${p.n.split(" ").pop()} (${p.ovr})`) : [];
+  let taker = takers[0];
+  if (kind==="pen"){ const i = await G3.card(`<div class="g3-kick">${L.min}' · ${esc(L.home)} ${L.hg}–${L.ag} ${esc(L.away)}</div><h3>Penalty to you!</h3><p>Who takes it?</p>`, opts.length ? opts : ["Best taker"]); taker = takers[i] || takers[0]; }
+  const mode = await G3.card(`<div class="g3-kick">${L.min}' · ${kind==="pen"?"Penalty":"Big chance"}</div><h3>${esc(taker ? taker.n : "Your striker")}</h3><p>${kind==="pen"?"Step up and take it yourself, or watch him.":"Through on goal. Play it, or trust him?"}</p>`, ["Play it","Watch","Skip"]);
+  let goal;
+  if (mode===2) goal = Math.random() < (kind==="pen" ? .74 : .38) + ((taker?taker.ovr:70)-70)/150;
+  else { const spec = kind==="pen" ? {kind:"shot", penalty:true, ball:[0,-41.5]} : {kind:"shot", oneVone:true, chipAllowed:true, ball:[(Math.random()-.5)*8, -52.5+13], timer:2.4, defenders:[[0, -52.5+26, "run", true]]};
+    const r = await G3.play({...spec, theme:th, intro:false, title:`${L.min}' · ${taker ? taker.n : ""}`, score:`${L.home} ${L.hg}–${L.ag} ${L.away}`, skill:taker ? taker.ovr : 70, diff:.5, number:9, surname:taker ? taker.n.split(" ").pop() : ""});
+    if (mode===1 && r && !r.aborted && !r.goal && Math.random() < .25) r.goal = false;
+    goal = !!(r && r.goal); G3.close(); }
+  const weHome = L.home===S.club;
+  if (goal){ if (weHome) L.hg++; else L.ag++; if (taker){ taker.g++; taker._mg = (taker._mg||0)+1; } L.ev.push({m:L.min, mine:true, text:`GOAL! ${taker ? taker.n : ""} (${kind==="pen"?"penalty":"one-on-one"})`, kind:"goal"}); }
+  else L.ev.push({m:L.min, mine:true, text:kind==="pen" ? `Penalty missed by ${taker ? taker.n : "us"}.` : `${taker ? taker.n : "We"} can't finish the chance.`, kind:"chance"});
+  L.paused = false; paintLive();
+}
+
+/* ================= CLUB OWNER ================= */
+const TICKET = {low:{n:"Cheap seats", m:.7, fans:2}, mid:{n:"Fair price", m:1, fans:0}, high:{n:"Premium", m:1.4, fans:-2.5}};
+const BASE_PRICE = {1:58, 2:32, 3:26, 4:21, 5:16};
+function ownerInit(){
+  const T = TIERS[tierOf(S.club)], lvl = T.level || 2;
+  S.own ||= {ticket:"mid", cap:[0,52000,28000,14000,9000,6000][lvl] || 20000, build:null, inv:null, invTaken:[], log:[], budgetPct:60, attTot:0, homeGames:0};
+  if (S.fans==null) S.fans = 60;
+}
+function ownerHomeGate(){ // revenue for one home game
+  const O = S.own, T = TIERS[tierOf(S.club)], lvl = T.level || 2, pr = (BASE_PRICE[lvl] || 25) * TICKET[O.ticket].m;
+  const pos = myPos() || 10, n = Object.keys(S.tbl).length || 20, form = 1 - (pos-1)/n;
+  const demand = O.cap * clamp(.55 + (S.fans??60)/220 + form*.25 - (TICKET[O.ticket].m-1)*.35, .25, 1.15);
+  const att = Math.round(Math.min(O.cap, demand)); O.attTot += att; O.homeGames++;
+  return att * pr * 1.15; // tickets plus programmes, pies and the bar
+}
+function ownerAfterMatch(fx, r){
+  if (S.mode!=="owner") return; ownerInit();
+  const T = TIERS[tierOf(S.club)];
+  if (fx.home && fx.type==="league") S.balance += ownerHomeGate();
+  if (fx.type==="league") S.balance -= wageBill() * 52 / Math.max(1, S.rounds.length);
+  S.fans = clamp((S.fans??60) + (r.res==="W"?1.5:r.res==="L"?-1.5:0) + TICKET[S.own.ticket].fans*.15, 0, 100);
+  if (S.balance < -T.ceil*.5 && !S.own.warned){ S.own.warned = true; news("bad", "The bank is calling", `You're ${money(-Math.round(S.balance))} in the red. Sell players, raise prices or take investment, or the club goes into administration.`); }
+  if (S.balance < -T.ceil*1.1 && !S.sacked){ S.sacked = true; S.phase = "sacked"; S.adminOut = true; news("bad", "Administration", "The club has gone into administration. You've been forced to sell."); S.jobs = genJobs(true); }
+}
+function ownerSeasonEnd(){
+  if (S.mode!=="owner") return; ownerInit(); const T = TIERS[tierOf(S.club)], O = S.own;
+  const tv = roundTM(T.ceil*.22*(1 - (S.lastFinish.pos-1)/S.lastFinish.n*.5)), com = roundTM(T.ceil*.06*(.6 + (S.fans??60)/100));
+  const run = roundTM(T.ceil*.3 + O.cap*180);
+  S.balance += tv + com - run; O.log.push({s:seasonLabel(S.season), bal:Math.round(S.balance), att:O.homeGames?Math.round(O.attTot/O.homeGames):0, cap:O.cap});
+  news("club", "Owner's accounts", `TV and prize money ${money(tv)}. Commercial ${money(com)}. Running costs −${money(run)}. Average crowd ${O.homeGames?Math.round(O.attTot/O.homeGames).toLocaleString():"—"} of ${O.cap.toLocaleString()}.`);
+  O.attTot = 0; O.homeGames = 0;
+  if (O.build){ O.build.left--; if (O.build.left <= 0){ O.cap += O.build.add; news("good", "New stand open", `Capacity is now ${O.cap.toLocaleString()}.`); O.build = null; } }
+  O.inv = Math.random() < .55 ? {id:newPid(), n:pick(["Atlas Capital","Harbour Sports Group","Northgate Holdings","Pinnacle Ventures","Blue Ridge Partners"]), cash:roundTM(T.ceil*(.4 + Math.random()*.6)), stake:pick([10,15,20,25]), demand:pick(["promotion or a top-half finish","a new stand within two seasons","no more than one ticket price rise"])} : null;
+}
+function ownerAutoTransfers(){
+  if (S.mode!=="owner") return; ownerInit();
+  let budget = Math.max(0, S.balance) * S.own.budgetPct/100; const bought = [];
+  for (let i=0;i<3;i++){
+    const xi = pickXI(S.squad, S.tactics.form, S.pins); const weak = xi.filter(x=>x.p).sort((a,b)=>effOvr(a.p,a.slot)-effOvr(b.p,b.slot))[0]; if (!weak) break;
+    const cand = (S.market||[]).filter(p=>p.pos===weak.slot && p.ovr > weak.p.ovr + 2 && (p.ask||0) <= budget && Math.random() < p.interest).sort((a,b)=>b.ovr-a.ovr)[0];
+    if (!cand) continue; const wage = roundWage(wageOf(cand.val, tierOf(S.club)));
+    if (wageBill() + wage > S.budget.wageCap*1.08) continue;
+    S.balance -= cand.ask; budget -= cand.ask; S.squad.push({...cand, wage, yrs:3, morale:70, from:undefined, ask:undefined, interest:undefined, scoutErr:undefined, apps:0, g:0, a:0, rt:0}); S.market = S.market.filter(x=>x.id!==cand.id); bought.push(`${cand.n} (${cand.pos}, ${cand.ovr}) for ${cand.ask?money(cand.ask):"free"}`);
+  }
+  if (bought.length) news("good", `${S.coach.name} signs ${bought.length}`, bought.join(". ") + ".");
+  syncStrength();
+}
+function businessPanel(){
+  ownerInit(); const O = S.own, T = TIERS[tierOf(S.club)], lvl = T.level || 2, pr = (BASE_PRICE[lvl]||25)*TICKET[O.ticket].m;
+  const builds = [[2000, .25, 1],[5000, .6, 1],[10000, 1.25, 2]];
+  const log = O.log.slice(-8);
+  return `<section class="panel"><h2>Business</h2>
+    <div class="kv"><div><span class="label">Balance</span><div class="v ${S.balance<0?"down-t":""}">${money(Math.round(S.balance))}</div></div><div><span class="label">Wage bill</span><div class="v">${wageTxt(wageBill())}</div></div><div><span class="label">Capacity</span><div class="v">${O.cap.toLocaleString()}</div></div><div><span class="label">Fans</span><div class="v">${Math.round(S.fans??60)}</div></div></div>
+    <h3>Ticket prices · £${pr.toFixed(0)} a seat</h3><div class="chips">${Object.entries(TICKET).map(([k,t])=>`<button class="chip ${O.ticket===k?"on":""}" type="button" data-act="ticket" data-k="${k}">${t.n}</button>`).join("")}</div>
+    <h3>Transfer budget for your manager · ${O.budgetPct}% of the balance</h3><div class="chips">${[0,30,60,90].map(v=>`<button class="chip ${O.budgetPct===v?"on":""}" type="button" data-act="ownbud" data-k="${v}">${v}%</button>`).join("")}</div>
+    <h3>Stadium</h3>${O.build?`<p class="hint">Building +${O.build.add.toLocaleString()} seats. Opens in ${O.build.left} season${O.build.left>1?"s":""}.</p>`:`<div class="col" style="gap:6px">${builds.map(([add, c, yrs])=>{ const cost = roundTM(T.ceil*c); return `<div class="offerrow"><span>+${add.toLocaleString()} seats · ${money(cost)} · ready in ${yrs} season${yrs>1?"s":""}</span><button class="btn small" type="button" data-act="build" data-k="${add}:${c}:${yrs}">Build</button></div>`; }).join("")}</div>`}
+    ${O.inv?`<h3>Investment offer</h3><div class="offerrow"><span><b>${esc(O.inv.n)}</b> offer ${money(O.inv.cash)} for ${O.inv.stake}% of the club. They want ${esc(O.inv.demand)}.</span><span class="row"><button class="btn small primary" type="button" data-act="inv-yes">Accept</button><button class="btn small" type="button" data-act="inv-no">Decline</button></span></div>`:""}
+    ${O.invTaken.length?`<p class="hint">Investors on board: ${O.invTaken.map(i=>`${esc(i.n)} (${i.stake}%)`).join(", ")}. You own ${100 - O.invTaken.reduce((s,i)=>s+i.stake,0)}%.</p>`:""}
+    ${log.length?`<h3>Balance by season</h3>${balanceChart(log)}`:""}
+  </section>`;
+}
+function balanceChart(log){ const w = 320, h = 90, vals = log.map(x=>x.bal), mn = Math.min(0, ...vals), mx = Math.max(1, ...vals), bw = (w-20)/vals.length, y = v => h-14 - (v-mn)/(mx-mn)*(h-24);
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" role="img" aria-label="Balance by season">${vals.map((v,i)=>`<rect x="${10+i*bw+3}" y="${Math.min(y(v), y(0))}" width="${bw-6}" height="${Math.max(2, Math.abs(y(v)-y(0)))}" rx="3" fill="${v<0?"var(--down)":"var(--accent)"}"/><text x="${10+i*bw+bw/2}" y="${h-2}" font-size="9" text-anchor="middle" fill="currentColor">${esc(log[i].s.slice(2))}</text>`).join("")}<line x1="8" x2="${w-8}" y1="${y(0)}" y2="${y(0)}" stroke="currentColor" stroke-opacity=".3"/></svg>`; }
+
+/* ================= EUROPE: two-legged knockout ties ================= */
+function euroLegs(){ // split European knockout rounds (except the final) into two legs
+  if (!S.cal) return;
+  const out = [];
+  S.cal.forEach(ev=>{ if (ev.type==="cup" && ev.eu && !/League phase/.test(ev.round) && ev.round!=="Final" && !ev.leg){ out.push({...ev, leg:1}); out.push({...ev, leg:2, frac:ev.frac+.01}); } else out.push(ev); });
+  S.cal = out;
+}
+
+/* ================= WORLD: transfers between other clubs ================= */
+function worldTransfers(label){
+  const big = ALLKEYS.filter(k=>TIERS[k].level===1), moves = [];
+  for (let i=0;i<4;i++){ const kb = pick(big), buyer = pick(S.world.tiers[kb]||[]), ks = pick(ALLKEYS), seller = pick(S.world.tiers[ks]||[]); if (!buyer || !seller || buyer===seller || buyer===S.club || seller===S.club) continue;
+    const nm = genName(TIERS[ks].country).n, fee = roundTM(TIERS[kb].ceil*(.15 + Math.random()*.6)); moves.push(`${nm}: ${seller} to ${buyer}, ${money(fee)}`);
+    S.world.str[buyer] = clamp((S.world.str[buyer]||70) + .5, 30, 95); S.world.str[seller] = clamp((S.world.str[seller]||70) - .35, 30, 95); }
+  if (moves.length) news("club", `${label}: around the market`, moves.join(". ") + ".");
+}
+
+/* ================= EVENTS ================= */
+document.addEventListener("click", e=>{
+  const b = e.target.closest("[data-act]"); if (!b) return; const a = b.dataset.act, k = b.dataset.k;
+  if (a==="pnp") passAndPlay().then(()=>render());
+  else if (a==="duel-play") duelPlay();
+  else if (a==="duel-leave"){ try{ DUEL.room && DUEL.room.leave(); }catch(err){} DUEL.room = null; DUEL.code = ""; render(); }
+  else if (a==="press") answerPresser(k);
+  else if (!S) return;
+  else if (a==="agent"){ S.agent = k; S.sp.offers = genSponsorOffers(); while (S.sp.deals.length > AGENTS[k].slots) S.sp.deals.pop(); save(); flash = `${AGENTS[k].n}${k==="none"?"":" hired"}. New sponsor offers are in.`; render(); }
+  else if (a==="sp-sign"){ const o = S.sp.offers.find(x=>x.id===k); if (!o || S.sp.deals.length >= AGENTS[S.agent].slots) return; S.sp.deals.push({...o, left:2}); S.sp.offers = S.sp.offers.filter(x=>x.id!==k); if (o.type==="Boots"){ const locked = BOOTS.map(x=>x[0]).filter(c=>!S.kit.unlocked.includes(c)); S.kit.unlocked.push(...locked.slice(0, 3)); } feedPush(`${S.player.name} signs with ${o.brand}. Big moves off the pitch too.`, 1); save(); flash = `Signed with ${o.brand}.`; render(); }
+  else if (a==="boot"){ S.kit.boot = k; save(); render(); }
+  else if (a==="sleeves"){ S.kit.sleeves = k; save(); render(); }
+  else if (a==="setp"){ S.setp.corners = k; save(); render(); }
+  else if (a==="ticket"){ ownerInit(); S.own.ticket = k; save(); render(); }
+  else if (a==="ownbud"){ ownerInit(); S.own.budgetPct = +k; save(); render(); }
+  else if (a==="build"){ ownerInit(); const [add, c, yrs] = k.split(":").map(Number), cost = roundTM(TIERS[tierOf(S.club)].ceil*c); if (S.balance < cost*.5){ flash = `You need at least ${money(cost*.5)} in the bank to start that.`; render(); return; } S.balance -= cost; S.own.build = {add, left:yrs}; news("club", "Stadium works begin", `+${add.toLocaleString()} seats, ${money(cost)}.`); save(); render(); }
+  else if (a==="inv-yes"){ const I = S.own.inv; if (!I) return; if (S.own.invTaken.reduce((s,i)=>s+i.stake,0) + I.stake > 49){ flash = "You'd lose control of the club. Decline it."; render(); return; } S.balance += I.cash; S.own.invTaken.push(I); S.own.inv = null; news("good", `${I.n} invest`, `${money(I.cash)} for ${I.stake}%.`); save(); render(); }
+  else if (a==="inv-no"){ S.own.inv = null; save(); render(); }
+});
+document.addEventListener("submit", e=>{ if (e.target.id==="duelForm"){ e.preventDefault(); duelJoin(document.getElementById("duelCode").value); } });
 
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
